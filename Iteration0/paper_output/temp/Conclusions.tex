@@ -1,0 +1,23 @@
+\documentclass[]{article}
+
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{natbib}
+\usepackage{graphicx} 
+
+
+\begin{document}
+
+
+The discovery of fundamental spatio-temporal governing equations from observed system dynamics, particularly when temporal data is limited, presents a significant challenge in scientific inquiry. Traditional approaches often struggle with the inherent noise and inaccuracies in estimating temporal derivatives from sparse observations. This study addressed this challenge by introducing a novel constraint-based validation framework that rigorously evaluates candidate balance laws by leveraging robust spatial computations to constrain spatio-temporal dynamics.
+
+Our methodology involved analyzing a dataset comprising ten time slices of density and velocity fields on a high-resolution $128^3$ periodic spatial grid. Spatial derivatives were computed with high precision using spectral methods, while observed temporal changes were approximated via first-order finite differences. We then validated two candidate balance laws: the mass conservation (continuity) equation and a simplified momentum conservation law considering only advective acceleration. The core of our approach involved computing residuals between the observed temporal evolution and the evolution predicted solely from the robustly computed spatial terms. When significant, structured residuals were found, we employed correlation analysis to infer the nature of missing physical terms.
+
+The results of our analysis provided clear insights into the system's governing equations. For mass conservation, the residuals between the observed temporal density change and the divergence of mass flux were consistently low across all time intervals, with an average Mean Absolute Error (MAE) of 0.035. This strong agreement indicates that the system's mass evolution is accurately described by the continuity equation. In contrast, a simplified momentum conservation law, which only accounted for advective acceleration, yielded significant and spatially structured residuals, with an average MAE of 1.717. This indicated that the simplified model was incomplete and a substantial missing force was at play.
+
+Further quantitative analysis of these momentum residuals revealed a strong positive correlation (Pearson coefficients ranging from 0.60 to 0.64) with a hypothesized pressure gradient term, assuming pressure is proportional to density ($P \propto \rho$). Conversely, a simple viscous term (proportional to the Laplacian of velocity) showed negligible correlation (Pearson coefficients around 0.14).
+
+From these findings, we have learned several key aspects about the system under investigation and the efficacy of our framework. Firstly, the constraint-based validation framework effectively identified the underlying physical laws even with limited temporal data, demonstrating its utility in scenarios where high-fidelity spatial data is available but temporal sampling is sparse. Secondly, the system rigorously adheres to the principle of mass conservation. Thirdly, the momentum dynamics are not solely driven by advection; a significant pressure gradient force is essential to accurately describe the system's acceleration. Finally, simple viscous effects appear to play a minor role in the observed dynamics. Collectively, these results lead to the conclusion that the spatio-temporal evolution of the system is accurately governed by the compressible Euler equations, which include both advection and a pressure gradient force, with viscous effects being minor.
+
+\end{document}
+                

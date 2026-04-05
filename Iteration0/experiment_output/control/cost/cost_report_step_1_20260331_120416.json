@@ -1,0 +1,42 @@
+[
+  {
+    "Agent": "executor response formatter",
+    "Cost ($)": 0.0017721,
+    "Prompt Tokens": 1207.0,
+    "Completion Tokens": 101.0,
+    "Total Tokens": 1308.0,
+    "Model": "o3-mini-2025-01-31"
+  },
+  {
+    "Agent": "engineer response formatter",
+    "Cost ($)": 0.0507056,
+    "Prompt Tokens": 9504.0,
+    "Completion Tokens": 9148.0,
+    "Total Tokens": 18652.0,
+    "Model": "o3-mini-2025-01-31"
+  },
+  {
+    "Agent": "engineer",
+    "Cost ($)": 0.14152,
+    "Prompt Tokens": 9648.0,
+    "Completion Tokens": 12946.0,
+    "Total Tokens": 22594.0,
+    "Model": "gpt-5-2025-08-07"
+  },
+  {
+    "Agent": "controller",
+    "Cost ($)": 0.067762,
+    "Prompt Tokens": 28101.0,
+    "Completion Tokens": 1445.0,
+    "Total Tokens": 29546.0,
+    "Model": "gpt-4.1-2025-04-14"
+  },
+  {
+    "Agent": "Total",
+    "Cost ($)": 0.2617597,
+    "Prompt Tokens": 48460.0,
+    "Completion Tokens": 23640.0,
+    "Total Tokens": 72100.0,
+    "Model": NaN
+  }
+]

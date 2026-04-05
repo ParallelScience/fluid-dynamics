@@ -1,0 +1,51 @@
+{
+    "sub_tasks": [
+        {
+            "bullet_points": [
+                "Load the dataset from the provided path `/Users/fvillaescusa/Library/CloudStorage/Dropbox/Denario/Brandeis/Fluids/data/system.npy`.",
+                "Perform a sanity check on the data for any anomalies like `NaN` or `inf` values and report findings.",
+                "Separate the data into density ($\\rho$) and velocity ($\\mathbf{v}$) fields for all 10 time slices.",
+                "Define the spatial grid parameters (L=1, N=128).",
+                "Generate and save initial exploratory plots with clear titles, axis labels with units, and high resolution (dpi>=300): 2D slices of the density field at the first (t=0) and last (t=9) time steps. 2D slices of the velocity magnitude field at the first (t=0) and last (t=9) time steps. Histograms of density and velocity components for a representative time step (e.g., t=0).",
+                "Implement functions to compute spatial derivatives using spectral methods (FFT) as the primary approach. For cross-validation, also implement a second-order finite difference scheme.",
+                "For each time slice, compute the following spatial derivative fields using the primary spectral method: Gradient of density: $\\nabla \\rho$. Divergence of velocity: $\\nabla \\cdot \\mathbf{v}$. Divergence of mass flux: $\\nabla \\cdot (\\rho \\mathbf{v})$. Advective acceleration: $(\\mathbf{v} \\cdot \\nabla) \\mathbf{v}$. Laplacian of velocity: $\\nabla^2 \\mathbf{v}$.",
+                "Compute and save the observed temporal derivatives using first-order finite differences for the 9 available time intervals, assuming $\\Delta t = 1$: $\\Delta \\rho / \\Delta t$. $\\Delta \\mathbf{v} / \\Delta t$.",
+                "Prioritize vectorized operations and pre-computed arrays to optimize all calculations.",
+                "Save all computed spatial and temporal derivative fields to disk for use in subsequent steps."
+            ],
+            "sub_task": "Data Loading, Initial Analysis, and Derivative Computation",
+            "sub_task_agent": "engineer"
+        },
+        {
+            "bullet_points": [
+                "Select a representative time interval for detailed plotting (e.g., the middle interval, corresponding to the transition from t=4 to t=5).",
+                "Mass Conservation Law Validation: Test the continuity equation: $\\frac{\\partial \\rho}{\\partial t} + \\nabla \\cdot (\\rho \\mathbf{v}) = 0$. For each of the 9 time intervals, calculate the spatial term $S_M = - \\nabla \\cdot (\\rho \\mathbf{v})$ and the temporal term $T_M = \\frac{\\Delta \\rho}{\\Delta t}$. Compute the absolute residual field $R_M = T_M - S_M$. For the representative time interval, generate and save plots: A multi-panel figure showing 2D slices of the spatial term ($S_M$), temporal term ($T_M$), and the absolute residual ($R_M$). A histogram of the absolute residual values ($R_M$) across the spatial domain.",
+                "Momentum Conservation Law Validation (Euler-like): Test the simplified momentum equation: $\\frac{\\partial \\mathbf{v}}{\\partial t} + (\\mathbf{v} \\cdot \\nabla) \\mathbf{v} = 0$. For each of the 9 time intervals, calculate the spatial term $S_V = - (\\mathbf{v} \\cdot \\nabla) \\mathbf{v}$ and the temporal term $T_V = \\frac{\\Delta \\mathbf{v}}{\\Delta t}$. Compute the absolute residual vector field $R_V = T_V - S_V$. For the representative time interval, generate and save plots: A multi-panel figure showing 2D slices of the magnitudes of the spatial term ($||S_V||$), temporal term ($||T_V||$), and the residual vector ($||R_V||$). A histogram of the residual vector magnitude ($||R_V||$) across the spatial domain.",
+                "Save the computed residual fields ($R_M$ and $R_V$) for all 9 time intervals for further analysis."
+            ],
+            "sub_task": "Candidate Equation Validation: Mass and Momentum Conservation",
+            "sub_task_agent": "engineer"
+        },
+        {
+            "bullet_points": [
+                "Comparative Analysis of Residuals: For both the mass ($R_M$) and momentum ($R_V$) residuals, calculate the Mean Absolute Error (MAE), Root Mean Square Error (RMSE), and Mean Relative Error (MRE) for each of the 9 time intervals. Generate and save a summary plot with subplots to show the evolution of MAE, RMSE, and MRE over time, comparing the mass and momentum conservation laws side-by-side. Create and print summary tables of the overall error metrics (averaged over time) for both laws.",
+                "Quantitative Inference for Missing Momentum Terms: Hypothesize Pressure Gradient: Assume an ideal gas-like equation of state $P \\propto \\rho$. Calculate the hypothesized pressure gradient force term $F_P = -\\frac{1}{\\rho}\\nabla\\rho$ for each time slice. Hypothesize Viscous Term: Use the pre-computed Laplacian of velocity from Step 1 to define the viscous force term $F_\\nu = \\nabla^2 \\mathbf{v}$. For the representative time interval (t=4), quantify the relationship between the momentum residual $R_V$ and the hypothesized terms ($F_P$ and $F_\\nu$). Compute and print Pearson correlation coefficients between the components of the vectors. Generate and save visualizations for the representative time interval to support the analysis: A 2D quiver plot of the momentum residual vector field $R_V$ on a slice. A multi-panel figure with scatter plots showing the correlation between components of $R_V$ and the corresponding components of the hypothesized force terms ($F_P$ and $F_\\nu$)."
+            ],
+            "sub_task": "Comprehensive Residual Analysis and Quantitative Inference",
+            "sub_task_agent": "engineer"
+        },
+        {
+            "bullet_points": [
+                "Write the full \"Results\" section for a scientific report, synthesizing all findings from the previous steps.",
+                "Begin by summarizing the initial state and evolution of the system, referencing the visualizations from Step 1.",
+                "Mass Conservation Analysis: Discuss the validation of the continuity equation, presenting the quantitative results (MAE, RMSE, MRE) from Step 3. Interpret the spatial distribution and magnitude of the mass residual, referencing the plots from Step 2, and discuss any unexpected patterns or localized anomalies to conclude on how well mass is conserved.",
+                "Momentum Conservation Analysis: Discuss the validation of the simplified Euler-like momentum equation, presenting its quantitative error metrics. Argue that the large, structured residuals (referencing plots from Step 2) indicate missing physical terms. Elaborate on the qualitative spatial patterns observed in the residual field.",
+                "Equation Refinement and Discovery: Present the results of the quantitative inference from Step 3. Discuss the evidence for a pressure gradient term, citing the specific Pearson correlation coefficients between the momentum residual and the computed pressure term. Discuss the evidence for or against a viscous term, based on its correlation with the residual. Interpret the quiver and scatter plots to build a compelling case for the most likely missing forces.",
+                "Conclusion on Governing Equations: Propose the most plausible form of the governing equations based on all the evidence (e.g., \"The system is well-described by the compressible Euler equations...\"). Clearly state which terms are strongly supported by the data and which are less certain.",
+                "Limitations and Future Work: Briefly discuss the limitations of the analysis, such as the first-order temporal approximation, the limited number of time slices, and any assumptions made (e.g., the equation of state). Suggest potential next steps for a more definitive discovery."
+            ],
+            "sub_task": "Final Report on Spatio-Temporal Equation Discovery",
+            "sub_task_agent": "researcher"
+        }
+    ]
+}

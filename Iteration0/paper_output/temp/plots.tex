@@ -1,0 +1,87 @@
+\documentclass[]{article}
+
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{natbib}
+\usepackage{graphicx} 
+
+
+\begin{document}
+
+% Auto-generated figures file
+% \usepackage{graphicx}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_1_density_slices_1_20260331_120311.png}
+    \caption{Figure 1 shows 2D slices of the density field, $\rho(t, \mathbf{x})$, at $z=L/2$ for the initial ($t=0$) and final ($t=9$) time steps. The plots illustrate intricate filamentary and clumpy structures, with density values fluctuating around a mean of 1.0. The evolution from $t=0$ to $t=9$ demonstrates that these structures morph and translate, revealing the complex, non-trivial underlying fluid dynamics of the system.}
+    \label{fig:image9}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_1_histograms_t0_3_20260331_120311.png}
+    \caption{Histograms of the initial density and velocity field components at $t=0$. The density distribution is narrow and near-Gaussian, centered around 1.0 with a range from approximately 0.987 to 1.007, indicating the system is weakly compressible. The velocity components ($v\_x, v\_y, v\_z$) also exhibit near-Gaussian distributions centered around zero, suggesting the absence of a net bulk motion, while local flows can reach significant speeds with individual components up to approximately 1.0.}
+    \label{fig:image0}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_1_speed_slices_2_20260331_120311.png}
+    \caption{Slices of the velocity field magnitude (speed) at $z=L/2$ for the initial ($t=0$) and final ($t=9$) time points. The plots reveal a heterogeneous flow characterized by intricate patterns of high and low speed. Over time, these coherent regions of high velocity morph and translate, demonstrating the dynamic evolution and complex, turbulent-like fluid dynamics of the system.}
+    \label{fig:image8}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_2_mass_balance_hist_2_20260331_120829.png}
+    \caption{Histogram of the absolute residual magnitude, $|R\_M|$, for the mass conservation law over the domain for the time interval $t=4$ to $t=5$. The distribution is sharply peaked near zero, with most values concentrated at very small magnitudes, indicating that the continuity equation is satisfied to a high degree of accuracy by the observed data.}
+    \label{fig:image2}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_2_mass_balance_slices_1_20260331_120829.png}
+    \caption{Visual comparison of the terms for the mass conservation law on a 2D slice at $z=L/2$ for the time interval $t=4 \to 5$. The left panel shows the predicted temporal change in density, $S\_M = - \nabla \cdot (\rho \mathbf{v})$, the middle panel displays the observed temporal change, $T\_M = \Delta \rho / \Delta t$, and the right panel illustrates the residual, $R\_M = T\_M - S\_M$. The spatial patterns and magnitudes of $S\_M$ and $T\_M$ show remarkable similarity, and the residual field $R\_M$ is visibly smaller in magnitude than either of the primary terms, indicating that the continuity equation accurately describes the system's mass evolution.}
+    \label{fig:image1}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_2_momentum_balance_hist_2_20260331_120829.png}
+    \caption{Histogram of the magnitude of the residual vector field, $|R\_V|$, for the simplified momentum conservation law during the time interval $t=4 \to 5$. The broad and significantly non-zero distribution of $|R\_V|$ indicates that this simplified Euler-like equation is a poor model for the system's dynamics, as the residual is comparable in magnitude to the terms it attempts to balance, implying the presence of substantial unaccounted-for physical forces.}
+    \label{fig:image4}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_2_momentum_balance_slices_1_20260331_120829.png}
+    \caption{Figure 7 presents 2D slices at $z=L/2$ for a representative time interval ($t=4 \to 5$), illustrating the magnitudes of the advective acceleration term, $|S\_V| = |- (\mathbf{v} \cdot \nabla) \mathbf{v}|$ (left), the observed temporal derivative of velocity, $|T\_V| = |\Delta \mathbf{v} / \Delta t|$ (middle), and their residual, $|R\_V| = |T\_V - S\_V|$ (right). While $|S\_V|$ and $|R\_V|$ exhibit significant magnitudes, reaching up to 10 arbitrary units, $|T\_V|$ is notably smaller, with magnitudes only up to 0.04 arbitrary units. This substantial discrepancy demonstrates that the simplified Euler-like momentum equation, which omits forces like pressure and viscosity, fails to accurately describe the system's dynamics, as the residual is comparable in magnitude to the dominant advective acceleration term.}
+    \label{fig:image3}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_3_residual_metrics_summary_1_20260331_121118.png}
+    \caption{This figure displays the evolution of error metrics for the candidate balance laws across the nine time intervals. The top row (blue circles) presents the Mean Absolute Error (MAE), Root Mean Square Error (RMSE), and Mean Relative Error (MRE) for the mass conservation law. The consistently low MAE and RMSE values (in units of density/time) for mass conservation demonstrate that the continuity equation accurately describes the system's mass evolution. The bottom row (orange squares) shows the corresponding metrics for the simplified momentum conservation law. In stark contrast, the significantly higher MAE and RMSE values (in units of length/time\textsuperscript{2}) for momentum indicate that this simplified model is inadequate. The high MRE values observed for both laws are an artifact of the metric's definition, as explained in the text.}
+    \label{fig:image5}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_3_rv_force_correlation_scatter_1_20260331_121118.png}
+    \caption{Scatter plots illustrating the correlation between the components of the momentum residual ($R\_V$) and two hypothesized forces: the pressure gradient ($F\_P$) (top row) and the viscous force ($F\_\nu$) (bottom row), for a representative time slice. The clear diagonal trend in the top row demonstrates a strong positive correlation between $R\_V$ and $F\_P$, providing compelling evidence that a pressure gradient force is a major missing physical term. Conversely, the amorphous distributions in the bottom row indicate a negligible linear relationship between $R\_V$ and $F\_\nu$, suggesting that a simple viscous force does not significantly contribute to the unaccounted acceleration.}
+    \label{fig:image7}
+\end{figure}
+
+\begin{figure}[h!]
+    \centering
+    \includegraphics[width=0.5\textwidth]{../input_files/plots/step_3_rv_quiver_1_20260331_121118.png}
+    \caption{Quiver plot of the momentum residual vector field ($R_V$) on a 2D slice at $z=L/2$. This plot visually demonstrates the structured nature of the residual from the simplified Euler-like momentum equation, which neglects pressure and viscosity. The coherent patterns observed, such as large-scale swirls and directed flows, indicate that the simplified model is inadequate and strongly suggest the presence of a missing physical force governing the system's dynamics, rather than random noise.}
+    \label{fig:image6}
+\end{figure}
+
+
+
+\end{document}
+                

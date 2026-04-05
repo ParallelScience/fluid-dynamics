@@ -1,0 +1,937 @@
+
+###### PROMPT BEGINS ########
+
+###### PROMPT BEGINS ########
+Human: You are given four inputs:
+1) a dataset description,
+2) an idea or hypothesis,
+3) a research plan, and
+4) the results of the analysis.
+
+Your task is to produce a concise but information-dense summary that captures all scientifically relevant details needed to continue or extend this project. 
+
+This summary will be included in a living research report that will be updated as new experiments are performed. 
+Future agents will receive this report along with:
+
+- the same dataset description,
+- the same or a revised idea,
+- a new research plan,
+- and new experimental results.
+
+Therefore, your summary should:
+- Preserve all key assumptions, definitions, data characteristics, and methodological choices
+- Clearly state the main findings, limitations, and uncertainties
+- Highlight decisions that constrain or inform future experiments
+- Avoid unnecessary narrative, background, or stylistic elaboration
+
+**Aim for maximal information retention per word.**
+Write clearly and precisely, prioritizing content that a future agent would need in order to:
+
+- understand what was done,
+- know what worked or failed,
+- and decide what to do next.
+
+Data description:
+We have collected some data from a physical system. The system resides on a periodic box of size L = 1 (in arbitrary units).
+
+The data is located in /Users/fvillaescusa/Library/CloudStorage/Dropbox/Denario/Brandeis/Fluids/data/system.npy
+
+The shape of the data is: (10, 4, 128, 128, 128)
+
+- The first index corresponds to different time slices
+- The Second index represents different variables of the simulation (velocity components (3) and density)
+- The remaining three indices label different spatial points (128^3)
+
+Your goal is to discover the underlying equation governing the spatial-temporal evolution of the system.
+
+Make lots of plots for your analysis.
+
+Idea: 
+**Title**: Constraint-Based Spatio-Temporal Equation Discovery via Balance Law Validation
+
+**Description**: This research aims to uncover the fundamental spatio-temporal governing equation by rigorously validating candidate balance laws against the observed system dynamics. Leveraging the high 128^3 spatial resolution at each of the 10 time slices, we will precisely compute all relevant spatial derivative terms—gradients, divergences, curls, and advective accelerations—for density and velocity fields. For hypothesized governing equations (e.g., mass and momentum conservation), we will evaluate the spatial balance of these derived terms at each time step, identifying regions of consistency or deviation. Crucially, rather than relying on noisy direct temporal derivatives for *de novo* discovery, we will assess the temporal consistency of these spatial balances by comparing the predicted temporal evolution (derived solely from spatial terms) against the observed differences between consecutive time slices. This approach directly addresses limited temporal data by using robust spatial computations to constrain spatio-temporal dynamics. The objective is to robustly identify equations exhibiting both spatial consistency and predictive power over the system's observed temporal trajectory, thereby providing strong evidence for the true underlying spatio-temporal dynamics.
+
+Research plan:
+Our objective is to uncover the fundamental spatio-temporal governing equation of the system by rigorously validating candidate balance laws against the observed dynamics. This will involve precise computation of spatial derivatives and a systematic comparison of predicted temporal evolution (derived from these spatial terms) with the observed temporal changes.
+
+Here is the detailed methodology we will follow:
+
+**Step 1: Data Loading and Initial Exploration**
+Your first task will be to load the provided dataset and familiarize yourself with its structure.
+*   **1.1 Load Data**: Load the `system.npy` file into our analysis environment.
+*   **1.1.1 Data Sanity Check**: Check for `NaN` values, `inf` values, or any other anomalies in the loaded density and velocity fields. Report any findings.
+*   **1.2 Extract Variables**: Separate the data into its constituent fields: density ($\rho$) and the three components of velocity ($\mathbf{v} = (v_x, v_y, v_z)$). These fields are available for all 10 time slices.
+*   **1.3 Define Spatial Grid**: Establish the spatial coordinates $(x, y, z)$ for our 128x128x128 grid. Given the periodic box size $L=1$, the grid spacing will be $\Delta x = \Delta y = \Delta z = L/128$.
+*   **1.4 Initial Visualizations**: To gain an initial understanding of the system's state and evolution, generate 2D slices (e.g., at $z=L/2$) of the density field and the magnitude of the velocity field for the first and last time slices. Additionally, plot histograms of density and velocity components for a representative time slice to observe their distributions.
+
+**Step 2: Spatial Derivative Computation**
+This step is critical for evaluating the spatial terms of our candidate balance laws. You will implement robust numerical methods for calculating spatial derivatives, ensuring proper handling of the periodic boundary conditions.
+*   **2.1 Implement Spectral and Finite Difference Schemes**:
+    *   **Primary Method (Spectral)**: Develop functions to compute spatial derivatives (gradients, divergence, curl, Laplacian) using Fast Fourier Transforms (FFTs), leveraging the periodic boundary conditions for high accuracy and reduced numerical noise.
+    *   **Robustness Check (Finite Difference)**: Implement second-order central difference schemes for all derivatives. These schemes must correctly account for the periodic nature of the domain (e.g., by wrapping around indices).
+*   **2.2 Compute Gradients**: For each time slice, calculate the gradient of the density field ($\nabla \rho$) and the gradients of each velocity component ($\nabla v_x, \nabla v_y, \nabla v_z$).
+*   **2.3 Compute Divergences**: Calculate the divergence of the velocity field ($\nabla \cdot \mathbf{v}$) and the divergence of the mass flux ($\nabla \cdot (\rho \mathbf{v})$). The latter requires first computing the mass flux vector $\rho \mathbf{v}$.
+*   **2.4 Compute Curl**: Calculate the curl of the velocity field ($\nabla \times \mathbf{v}$).
+*   **2.5 Compute Advective Acceleration**: Calculate the advective acceleration term $(\mathbf{v} \cdot \nabla) \mathbf{v}$. This involves computing $\mathbf{v} \cdot \nabla v_x$, $\mathbf{v} \cdot \nabla v_y$, and $\mathbf{v} \cdot \nabla v_z$.
+*   **2.6 Visualize Spatial Derivatives**: Generate 2D slices of the magnitude of selected computed derivatives (e.g., $|\nabla \rho|$, $|\nabla \cdot \mathbf{v}|$, $|(\mathbf{v} \cdot \nabla) \mathbf{v}|$) for a representative time slice to visually inspect their spatial patterns. Compare results obtained from spectral and finite difference methods to ensure consistency and assess numerical accuracy.
+
+**Step 3: Temporal Derivative Computation**
+Next, we will quantify the observed temporal evolution of the system's variables.
+*   **3.1 Determine Time Step and Approximation**:
+    *   Assume the 10 time slices are equally spaced. Since no absolute time scale is provided, we will assume $\Delta t = 1$ (in arbitrary units) for the purpose of relative comparison of terms.
+    *   Acknowledge that using forward differences (e.g., $\Delta \rho / \Delta t$) is a first-order approximation of the true temporal derivative $\partial \rho / \partial t$. This limitation should be considered when interpreting residuals.
+*   **3.2 Compute Temporal Differences**: For each time interval from $t$ to $t+\Delta t$ (i.e., for 9 intervals):
+    *   Calculate the change in density: $\Delta \rho(t) = \rho(t+\Delta t) - \rho(t)$.
+    *   Calculate the change in velocity: $\Delta \mathbf{v}(t) = \mathbf{v}(t+\Delta t) - \mathbf{v}(t)$.
+    *   Calculate the change in momentum density: $\Delta (\rho \mathbf{v})(t) = (\rho \mathbf{v})(t+\Delta t) - (\rho \mathbf{v})(t)$.
+*   **3.3 Compute Observed Temporal Derivatives**: Divide the temporal differences by $\Delta t$ to obtain the observed temporal derivatives: $\frac{\Delta \rho}{\Delta t}$, $\frac{\Delta \mathbf{v}}{\Delta t}$, and $\frac{\Delta (\rho \mathbf{v})}{\Delta t}$.
+*   **3.4 Visualize Temporal Changes**: Plot 2D slices of $\Delta \rho$ and the magnitude of $\Delta \mathbf{v}$ for a representative time interval to visualize the system's evolution.
+
+**Step 4: Candidate Equation 1: Mass Conservation (Continuity Equation) Validation**
+We will now validate the continuity equation, which states that the temporal change in density is balanced by the divergence of the mass flux.
+*   **4.1 Formulate Hypothesis**: The continuity equation is given by $\frac{\partial \rho}{\partial t} = - \nabla \cdot (\rho \mathbf{v})$.
+*   **4.2 Calculate Spatial Term**: For each time slice $t$ (from $t=0$ to $t=8$), compute the spatial term $S_M(t) = - \nabla \cdot (\rho \mathbf{v})(t)$ using the results from Step 2.
+*   **4.3 Calculate Observed Temporal Derivative**: Use the observed temporal derivative $T_M(t) = \frac{\Delta \rho(t)}{\Delta t}$ from Step 3.
+*   **4.4 Compute Residuals**: Calculate the absolute residual $R_M(t) = T_M(t) - S_M(t)$ for each spatial point and time interval. Additionally, compute the relative residual $R_{M,rel}(t) = |R_M(t)| / (|T_M(t)| + \epsilon)$, where $\epsilon$ is a small constant to prevent division by zero, providing a normalized measure of error.
+*   **4.5 Analyze and Plot Residuals**:
+    *   Generate 2D slices of $S_M(t)$, $T_M(t)$, $R_M(t)$, and $R_{M,rel}(t)$ for a representative time slice to visually compare the terms and the error.
+    *   Plot histograms of $R_M(t)$ and $R_{M,rel}(t)$ across the entire spatial domain for all time intervals to assess the distribution of errors.
+    *   Calculate and plot the mean absolute error (MAE), root mean square error (RMSE), and mean relative error (MRE) of $R_M(t)$ across the spatial domain for each time interval. This quantifies the agreement between the observed and predicted temporal evolution.
+
+**Step 5: Candidate Equation 2: Momentum Conservation (Euler-like) Validation**
+Next, we will validate a simplified form of the momentum equation, focusing on the advective acceleration term.
+*   **5.1 Formulate Hypothesis**: We will test the Euler-like momentum equation: $\frac{\partial \mathbf{v}}{\partial t} = - (\mathbf{v} \cdot \nabla) \mathbf{v}$, neglecting pressure gradients and viscous terms for this initial validation.
+*   **5.2 Calculate Spatial Term**: For each time slice $t$ (from $t=0$ to $t=8$), compute the spatial term $S_V(t) = - (\mathbf{v} \cdot \nabla) \mathbf{v}(t)$ using the results from Step 2. This is a vector field.
+*   **5.3 Calculate Observed Temporal Derivative**: Use the observed temporal derivative $T_V(t) = \frac{\Delta \mathbf{v}(t)}{\Delta t}$ from Step 3. This is also a vector field.
+*   **5.4 Compute Residuals**: Calculate the absolute residual vector $R_V(t) = T_V(t) - S_V(t)$ for each spatial point and time interval. Compute its magnitude $|R_V(t)|$. Additionally, calculate the relative residual magnitude $|R_{V,rel}(t)| = ||R_V(t)|| / (||T_V(t)|| + \epsilon)$.
+*   **5.5 Analyze and Plot Residuals**:
+    *   Generate 2D slices of the magnitude of $S_V(t)$, $T_V(t)$, $R_V(t)$, and $R_{V,rel}(t)$ for a representative time slice.
+    *   Plot histograms of the magnitude of $R_V(t)$ and $R_{V,rel}(t)$ for all time intervals.
+    *   Calculate and plot the MAE, RMSE, and MRE of the magnitude of $R_V(t)$ across the spatial domain for each time interval.
+    *   Explicitly note that if these residuals are significant and exhibit structured spatial patterns, the next logical step (in Step 7) will be to consider incorporating terms like pressure gradients and viscous forces into the hypothesis.
+
+**Step 6: Comprehensive Analysis of Balance Law Validation**
+This step involves a comparative analysis of the validation results for both candidate equations.
+*   **6.1 Compare Performance**: Create summary plots showing the evolution of the mean absolute residuals (MAE), root mean square errors (RMSE), and mean relative errors (MRE) over time for both the mass conservation and momentum conservation equations. This will allow for a direct comparison of how well each hypothesized law describes the system.
+*   **6.2 Identify Regions of Consistency/Deviation**: For each equation, analyze the spatial distribution of the absolute and relative residuals. Plot 2D slices of these residuals for different time steps, using a quantitative threshold (e.g., a percentage of the maximum value of the observed temporal derivative, or a multiple of the standard deviation of the residual) to highlight regions where the balance law holds well (low residual) and where it significantly deviates (high residual).
+*   **6.3 Quantify Overall Agreement**: Present tables or bar charts summarizing the overall agreement metrics (e.g., average MAE, RMSE, and MRE across all time intervals) for each candidate equation.
+
+**Step 7: Quantitative Inference and Refinement of Governing Equations**
+If the residuals for a balance law are consistently non-zero and exhibit structured spatial patterns, this suggests the presence of missing terms in our simplified hypotheses. This step moves from qualitative inference to a more quantitative exploration.
+*   **7.1 Analyze Residual Patterns**: Qualitatively examine the spatial patterns of the residual fields $R_M(t)$ and $R_V(t)$ (and their relative counterparts).
+    *   For mass conservation, if $R_M(t)$ is consistently positive or negative in certain regions, it could indicate a source or sink term.
+    *   For momentum conservation, generate 2D quiver plots of the residual vector field $R_V(t)$ for a representative time slice. This visualization can offer insights into the direction and magnitude of the unaccounted forces.
+*   **7.2 Hypothesize and Compute Missing Terms**: Based on the observed residual patterns, explicitly hypothesize the *form* of potential missing terms.
+    *   **Pressure Gradient**: If $R_V(t)$ shows patterns consistent with a force related to density variations, hypothesize a pressure gradient term. If an equation of state $P=f(\rho)$ is assumed (e.g., $P \propto \rho^\gamma$), calculate $\nabla P = \frac{dP}{d\rho} \nabla \rho$.
+    *   **Viscous Terms**: If $R_V(t)$ suggests diffusive effects, hypothesize viscous terms. Calculate the Laplacian of velocity ($\nabla^2 \mathbf{v}$).
+    *   **Source/Sink Terms**: For mass conservation, if $R_M(t)$ exhibits clear spatial structures, consider simple source or sink models.
+*   **7.3 Quantify Correlation with Residuals**: For each hypothesized missing term, quantify how well it correlates with the corresponding residual field. For example, compute the Pearson correlation coefficient or R-squared values between $-\frac{1}{\rho}\nabla P$ and $R_V(t)$, or between $\nu \nabla^2 \mathbf{v}$ and $R_V(t)$. This provides quantitative evidence for the nature of the missing physics.
+*   **7.4 Refine and Re-evaluate (Optional/Next Steps)**: If strong correlations are found, discuss how these terms could be incorporated into the balance laws. If feasible within the scope, re-evaluate the balance laws with the most promising added terms and quantify the improvement in residuals (MAE, RMSE, MRE). This step moves towards a more complete "discovery" of the governing equations.
+
+**Step 8: Final Synthesis and Conclusion**
+The final step is to synthesize all findings and draw conclusions about the underlying governing equation.
+*   **8.1 Summarize Validation Results**: Clearly state which candidate equations (or which parts of them) demonstrate strong consistency with the observed spatio-temporal dynamics, supported by the quantitative error metrics (MAE, RMSE, MRE) and visual analyses.
+*   **8.2 Identify Plausible Equations and Missing Components**: Based on the evidence, conclude on the most plausible underlying equation(s) that govern the system's evolution. Based on the quantitative analysis in Step 7, identify and discuss the likely nature and significance of any missing terms (e.g., "the momentum equation strongly suggests the presence of a pressure gradient term, as evidenced by a high correlation between $\nabla P$ and the momentum residual").
+*   **8.3 Discuss Limitations and Future Work**: Briefly discuss the limitations of the current analysis (e.g., first-order temporal approximation, limited number of time slices, assumptions about missing terms) and suggest future steps for further validation or discovery (e.g., exploring more complex equations of state, higher-order viscous terms, or external forces).
+
+Analysis results:
+### **Results and Discussion**
+
+This study aimed to discover the underlying spatio-temporal governing equations of a physical system described by ten discrete time slices of density and velocity fields on a 3D periodic grid. The methodology involved a constraint-based validation of candidate balance laws, where spatial and temporal derivative terms were computed from the data and used to evaluate the closure of hypothesized equations. This section presents the results of this analysis, from initial system characterization to the quantitative inference of missing physical terms and the final proposed governing equations.
+
+#### **1. Initial System Characterization and Evolution**
+
+The dataset represents a dynamic system within a periodic box of size $L=1$, resolved on a $128^3$ grid. The primary variables are the scalar density field, $\rho(t, \mathbf{x})$, and the vector velocity field, $\mathbf{v}(t, \mathbf{x})$. Initial data inspection confirmed the absence of non-finite values, ensuring data integrity.
+
+Visual analysis of the system's state at the initial ($t=0$) and final ($t=9$) time slices reveals a complex, turbulent-like fluid dynamic. As shown in Figure 1 (`data/step_1_density_slices_1_20260331_120311.png`), the density field exhibits intricate filamentary and clumpy structures. While the overall density remains close to a mean value of approximately 1.0, there are significant spatial fluctuations. Over the observed time evolution, these structures morph and translate, indicating a non-trivial underlying flow. The velocity field, visualized by its magnitude in Figure 2 (`data/step_1_speed_slices_2_20260331_120311.png`), shows regions of both high and low speed that are spatially correlated with the density structures. The flow is clearly heterogeneous, with coherent regions of high velocity that also evolve in time.
+
+The statistical distributions of the initial fields are presented in Figure 3 (`data/step_1_histograms_t0_3_20260331_120311.png`). The density histogram shows a narrow, near-Gaussian distribution centered around $\rho \approx 1.0$, with a range from approximately 0.987 to 1.007. This indicates that the system is weakly compressible. The velocity components ($v_x, v_y, v_z$) also exhibit near-Gaussian distributions centered around zero, suggesting that while there are significant local flows, there is no net bulk motion of the system. The velocity magnitudes reach values greater than 1.0, indicating supersonic or high Mach number regions relative to a typical sound speed in a medium with $\rho \approx 1$.
+
+#### **2. Validation of the Mass Conservation Law**
+
+The first candidate governing principle tested was the law of mass conservation, expressed by the continuity equation:
+$$
+\frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \mathbf{v}) = 0
+$$
+To validate this law, the observed temporal derivative, $T_M = \Delta \rho / \Delta t$, was compared against the predicted temporal evolution derived from the spatial term, $S_M = - \nabla \cdot (\rho \mathbf{v})$. The temporal derivative was approximated using a first-order forward difference between consecutive time slices, while the spatial divergence of the mass flux, $\nabla \cdot (\rho \mathbf{v})$, was computed with high accuracy using spectral methods.
+
+The residual of this balance law, $R_M = T_M - S_M$, quantifies the extent to which the continuity equation is satisfied by the data. Figure 4 (`data/step_2_mass_balance_slices_1_20260331_120829.png`) provides a visual comparison of these terms for a representative time interval ($t=4 \to 5$). The spatial patterns of the observed temporal change ($T_M$) and the predicted change ($S_M$) show a remarkable degree of similarity, both in structure and magnitude. The resulting residual field, $R_M$, is visibly smaller in magnitude than either of the primary terms, suggesting that the continuity equation is a good descriptor of the system's mass evolution. This is further supported by the histogram of the absolute residual, $|R_M|$, shown in Figure 5 (`data/step_2_mass_balance_hist_2_20260331_120829.png`), which is sharply peaked near zero.
+
+A quantitative analysis of the residuals across all nine time intervals provides a more rigorous assessment. The evolution of the Mean Absolute Error (MAE), Root Mean Square Error (RMSE), and Mean Relative Error (MRE) for the mass balance law is plotted in Figure 6 (`data/step_3_residual_metrics_summary_1_20260331_121118.png`). The error metrics remain consistently low and stable across all time intervals. The average error metrics are summarized in Table 1.
+
+**Table 1: Average Error Metrics for Candidate Balance Laws**
+| Balance Law             | Avg. MAE                 | Avg. RMSE                | Avg. MRE          |
+|-------------------------|--------------------------|--------------------------|-------------------|
+| Mass Conservation       | 0.035 (density/time)     | 0.048 (density/time)     | 38591.7           |
+| Momentum (Euler-like)   | 1.717 (length/time²)     | 2.102 (length/time²)     | 121.7             |
+
+The average MAE for the mass residual is approximately 0.035. Comparing this to the typical magnitudes of $T_M$ and $S_M$ (which are on the order of 0.1 to 0.5, as seen in Figure 4), the absolute error is relatively small. The extremely large MRE is an artifact of its definition, $MRE = \text{mean}(|R| / (|T| + \epsilon))$, where the denominator becomes very small in large regions of the domain where the temporal change in density is close to zero, thus artificially inflating the ratio. The low absolute errors (MAE and RMSE) are more physically meaningful and indicate that the continuity equation holds to a high degree of accuracy. The small, non-zero residual can be attributed to the first-order approximation of the temporal derivative and potential numerical noise.
+
+#### **3. Validation of the Simplified Momentum Conservation Law**
+
+The second candidate law was a simplified, Euler-like momentum equation that neglects pressure, viscosity, and other forces:
+$$
+\frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla) \mathbf{v} = 0
+$$
+This hypothesis posits that the acceleration of a fluid parcel is solely due to advection. The observed temporal derivative of velocity, $T_V = \Delta \mathbf{v} / \Delta t$, was compared against the spatial advective acceleration term, $S_V = -(\mathbf{v} \cdot \nabla) \mathbf{v}$.
+
+Visual inspection of the terms for the representative interval ($t=4 \to 5$), shown in Figure 7 (`data/step_2_momentum_balance_slices_1_20260331_120829.png`), immediately reveals a significant discrepancy. While the spatial term $S_V$ and temporal term $T_V$ exhibit some structural similarities, the magnitude of their vector difference, the residual $R_V = T_V - S_V$, is of the same order as the terms themselves. The histogram of the residual magnitude, $|R_V|$, in Figure 8 (`data/step_2_momentum_balance_hist_2_20260331_120829.png`), confirms that the residual is broadly distributed and significantly non-zero.
+
+The quantitative error metrics, summarized in Table 1 and Figure 6, reinforce this conclusion. The average MAE for the momentum residual is 1.717, which is comparable to the magnitudes of the terms being balanced (typically in the range of 2-4, as seen in Figure 7). This is in stark contrast to the mass conservation case, where the residual was an order of magnitude smaller than the balanced terms. The high MRE of 121.7 further confirms that the simplified momentum equation is a poor model for the system's dynamics.
+
+The failure of this simple model is not random noise; the residual field $R_V$ represents a structured, unaccounted-for acceleration field. Figure 9 (`data/step_3_rv_quiver_1_20260331_121118.png`) displays a quiver plot of the residual vector field on a 2D slice. The vectors are not randomly oriented but form coherent patterns, such as large-scale swirls and flows pointing from high-density regions to low-density regions. This strongly suggests the presence of a missing physical force in the hypothesized equation.
+
+#### **4. Quantitative Inference and Refinement of the Momentum Equation**
+
+The structured nature of the momentum residual $R_V$ provides a clear path toward discovering the missing physics. Based on the principles of fluid dynamics, two primary candidates for the missing force are the pressure gradient and viscous dissipation.
+
+**Hypothesis 1: Pressure Gradient Force**
+
+The most common force in a fluid system is the pressure gradient, which acts to push fluid from high-pressure to low-pressure regions. The associated acceleration term is $-\frac{1}{\rho}\nabla P$. To test this hypothesis, a simple equation of state was assumed, where pressure is proportional to density, $P \propto \rho$. This is characteristic of an isothermal ideal gas. Under this assumption, the pressure gradient force term becomes proportional to $-\frac{1}{\rho}\nabla\rho$. This hypothesized force term, $F_P = -\frac{1}{\rho}\nabla\rho$, was computed for each time slice.
+
+To quantify the relationship between the momentum residual and this hypothesized force, the Pearson correlation coefficient was computed between the components of $R_V$ and $F_P$ for the representative time slice $t=4$. The results are presented in Table 2.
+
+**Table 2: Pearson Correlation Coefficients between Momentum Residual ($R_V$) and Hypothesized Force Terms at t=4**
+| Component | Correlation with Pressure Term ($F_P$) | Correlation with Viscous Term ($F_\nu$) |
+|-----------|----------------------------------------|-----------------------------------------|
+| x         | 0.610                                  | 0.140                                   |
+| y         | 0.641                                  | 0.142                                   |
+| z         | 0.606                                  | 0.143                                   |
+
+The correlation coefficients between the residual and the pressure term are all strongly positive and significant, with values around 0.60-0.64. This indicates a moderately strong linear relationship. The scatter plots in Figure 10 (`data/step_3_rv_force_correlation_scatter_1_20260331_121118.png`, top row) visually confirm this correlation, showing a clear diagonal trend between the components of the residual and the components of the pressure force. This provides compelling evidence that a pressure gradient force is a major component of the missing physics.
+
+**Hypothesis 2: Viscous Force**
+
+Another candidate is a viscous force, which acts to dissipate kinetic energy and smooth out velocity gradients. For a Newtonian fluid, this is often modeled by a term proportional to the Laplacian of the velocity, $\nu \nabla^2 \mathbf{v}$. This hypothesized viscous force, $F_\nu = \nabla^2 \mathbf{v}$, was computed and correlated with the momentum residual.
+
+As shown in Table 2, the Pearson correlation coefficients between the components of $R_V$ and $F_\nu$ are very low, approximately 0.14 for all components. This indicates a very weak, almost negligible linear relationship. The corresponding scatter plots in Figure 10 (bottom row) show amorphous, cloud-like distributions, further confirming the lack of a simple linear relationship between the residual and the viscous term. This suggests that either viscosity is not a dominant force in this system, or it takes a more complex form than the simple Laplacian model.
+
+#### **5. Conclusion on the Governing Equations**
+
+Based on the comprehensive validation and inference process, the spatio-temporal dynamics of the system are best described by the following set of partial differential equations:
+
+1.  **Continuity Equation (Mass Conservation):**
+    $$
+    \frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \mathbf{v}) = 0
+    $$
+    This equation is strongly supported by the data, with residuals that are an order of magnitude smaller than the primary terms and can be reasonably attributed to numerical approximations.
+
+2.  **Compressible Euler Equation (Momentum Conservation):**
+    $$
+    \frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla) \mathbf{v} = -\frac{1}{\rho}\nabla P
+    $$
+    The analysis provides overwhelming evidence for the necessity of both the advective term, $(\mathbf{v} \cdot \nabla) \mathbf{v}$, and a pressure gradient term, $-\frac{1}{\rho}\nabla P$. The strong correlation between the momentum residual and a pressure term derived from the assumption $P \propto \rho$ suggests that the system behaves like a compressible, inviscid fluid. The contribution from a simple viscous term of the form $\nu \nabla^2 \mathbf{v}$ appears to be negligible.
+
+In summary, the system is identified as being governed by the **compressible Euler equations**.
+
+#### **6. Limitations and Future Work**
+
+While this analysis provides strong evidence for the proposed governing equations, several limitations should be acknowledged:
+
+*   **Temporal Discretization:** The use of a first-order forward difference for temporal derivatives is a known source of error. The availability of only ten time slices prevented the use of higher-order schemes.
+*   **Equation of State:** The inference of the pressure term relied on the simple assumption that $P \propto \rho$. While this led to a strong correlation, the true equation of state could be more complex (e.g., $P \propto \rho^\gamma$ for an adiabatic process).
+*   **Scope of Tested Models:** The analysis was limited to standard fluid dynamics terms. Other physics, such as external forcing or more complex dissipative mechanisms, were not explored.
+
+Future work could build upon these findings in several ways. Acquiring data with higher temporal resolution would allow for more accurate temporal derivative calculations and reduce a key source of uncertainty. Furthermore, employing advanced equation discovery techniques, such as sparse regression (e.g., SINDy), could be used to systematically search a library of candidate functions to determine the precise functional form of the pressure term and test for the presence of other, more subtle physical effects.
+
+**Respond in exactly this format:**
+
+\\begin{REPORT}
+<REPORT>
+\\end{REPORT}
+
+In <REPORT>, put your report.
+Human: You are provided with the following inputs:
+
+1) A description of a dataset
+2) A current scientific idea or hypothesis
+3) A current research plan
+4) The results obtained from executing that plan
+
+**Your task is to assess whether any limitations, failures, or ambiguities in the analysis are directly attributable to constraints described in the dataset description.**
+
+Examples of such constraints include (but are not limited to):
+- required preprocessing steps or exclusions,
+- missing variables or incomplete coverage,
+- limited sample size or class imbalance,
+- measurement noise, censoring, or aggregation,
+- assumptions imposed by how the data were collected or curated.
+
+**Scope restriction (important)**:
+- Focus only on the dataset description.
+- Do not critique the scientific idea, hypothesis, or research plan.
+- Do not suggest alternative methods or models.
+- Other agents are responsible for methodological or conceptual feedback.
+
+**If a data-level constraint plausibly explains observed failures or weak results, describe:**
+- which constraint is responsible,
+- how it limits the analysis,
+- and what type of conclusions are affected.
+
+If no such constraints are evident, explicitly state that the dataset description does not appear to explain the observed issues.
+
+Data description:
+We have collected some data from a physical system. The system resides on a periodic box of size L = 1 (in arbitrary units).
+
+The data is located in /Users/fvillaescusa/Library/CloudStorage/Dropbox/Denario/Brandeis/Fluids/data/system.npy
+
+The shape of the data is: (10, 4, 128, 128, 128)
+
+- The first index corresponds to different time slices
+- The Second index represents different variables of the simulation (velocity components (3) and density)
+- The remaining three indices label different spatial points (128^3)
+
+Your goal is to discover the underlying equation governing the spatial-temporal evolution of the system.
+
+Make lots of plots for your analysis.
+
+Idea: 
+**Title**: Constraint-Based Spatio-Temporal Equation Discovery via Balance Law Validation
+
+**Description**: This research aims to uncover the fundamental spatio-temporal governing equation by rigorously validating candidate balance laws against the observed system dynamics. Leveraging the high 128^3 spatial resolution at each of the 10 time slices, we will precisely compute all relevant spatial derivative terms—gradients, divergences, curls, and advective accelerations—for density and velocity fields. For hypothesized governing equations (e.g., mass and momentum conservation), we will evaluate the spatial balance of these derived terms at each time step, identifying regions of consistency or deviation. Crucially, rather than relying on noisy direct temporal derivatives for *de novo* discovery, we will assess the temporal consistency of these spatial balances by comparing the predicted temporal evolution (derived solely from spatial terms) against the observed differences between consecutive time slices. This approach directly addresses limited temporal data by using robust spatial computations to constrain spatio-temporal dynamics. The objective is to robustly identify equations exhibiting both spatial consistency and predictive power over the system's observed temporal trajectory, thereby providing strong evidence for the true underlying spatio-temporal dynamics.
+
+Research plan:
+Our objective is to uncover the fundamental spatio-temporal governing equation of the system by rigorously validating candidate balance laws against the observed dynamics. This will involve precise computation of spatial derivatives and a systematic comparison of predicted temporal evolution (derived from these spatial terms) with the observed temporal changes.
+
+Here is the detailed methodology we will follow:
+
+**Step 1: Data Loading and Initial Exploration**
+Your first task will be to load the provided dataset and familiarize yourself with its structure.
+*   **1.1 Load Data**: Load the `system.npy` file into our analysis environment.
+*   **1.1.1 Data Sanity Check**: Check for `NaN` values, `inf` values, or any other anomalies in the loaded density and velocity fields. Report any findings.
+*   **1.2 Extract Variables**: Separate the data into its constituent fields: density ($\rho$) and the three components of velocity ($\mathbf{v} = (v_x, v_y, v_z)$). These fields are available for all 10 time slices.
+*   **1.3 Define Spatial Grid**: Establish the spatial coordinates $(x, y, z)$ for our 128x128x128 grid. Given the periodic box size $L=1$, the grid spacing will be $\Delta x = \Delta y = \Delta z = L/128$.
+*   **1.4 Initial Visualizations**: To gain an initial understanding of the system's state and evolution, generate 2D slices (e.g., at $z=L/2$) of the density field and the magnitude of the velocity field for the first and last time slices. Additionally, plot histograms of density and velocity components for a representative time slice to observe their distributions.
+
+**Step 2: Spatial Derivative Computation**
+This step is critical for evaluating the spatial terms of our candidate balance laws. You will implement robust numerical methods for calculating spatial derivatives, ensuring proper handling of the periodic boundary conditions.
+*   **2.1 Implement Spectral and Finite Difference Schemes**:
+    *   **Primary Method (Spectral)**: Develop functions to compute spatial derivatives (gradients, divergence, curl, Laplacian) using Fast Fourier Transforms (FFTs), leveraging the periodic boundary conditions for high accuracy and reduced numerical noise.
+    *   **Robustness Check (Finite Difference)**: Implement second-order central difference schemes for all derivatives. These schemes must correctly account for the periodic nature of the domain (e.g., by wrapping around indices).
+*   **2.2 Compute Gradients**: For each time slice, calculate the gradient of the density field ($\nabla \rho$) and the gradients of each velocity component ($\nabla v_x, \nabla v_y, \nabla v_z$).
+*   **2.3 Compute Divergences**: Calculate the divergence of the velocity field ($\nabla \cdot \mathbf{v}$) and the divergence of the mass flux ($\nabla \cdot (\rho \mathbf{v})$). The latter requires first computing the mass flux vector $\rho \mathbf{v}$.
+*   **2.4 Compute Curl**: Calculate the curl of the velocity field ($\nabla \times \mathbf{v}$).
+*   **2.5 Compute Advective Acceleration**: Calculate the advective acceleration term $(\mathbf{v} \cdot \nabla) \mathbf{v}$. This involves computing $\mathbf{v} \cdot \nabla v_x$, $\mathbf{v} \cdot \nabla v_y$, and $\mathbf{v} \cdot \nabla v_z$.
+*   **2.6 Visualize Spatial Derivatives**: Generate 2D slices of the magnitude of selected computed derivatives (e.g., $|\nabla \rho|$, $|\nabla \cdot \mathbf{v}|$, $|(\mathbf{v} \cdot \nabla) \mathbf{v}|$) for a representative time slice to visually inspect their spatial patterns. Compare results obtained from spectral and finite difference methods to ensure consistency and assess numerical accuracy.
+
+**Step 3: Temporal Derivative Computation**
+Next, we will quantify the observed temporal evolution of the system's variables.
+*   **3.1 Determine Time Step and Approximation**:
+    *   Assume the 10 time slices are equally spaced. Since no absolute time scale is provided, we will assume $\Delta t = 1$ (in arbitrary units) for the purpose of relative comparison of terms.
+    *   Acknowledge that using forward differences (e.g., $\Delta \rho / \Delta t$) is a first-order approximation of the true temporal derivative $\partial \rho / \partial t$. This limitation should be considered when interpreting residuals.
+*   **3.2 Compute Temporal Differences**: For each time interval from $t$ to $t+\Delta t$ (i.e., for 9 intervals):
+    *   Calculate the change in density: $\Delta \rho(t) = \rho(t+\Delta t) - \rho(t)$.
+    *   Calculate the change in velocity: $\Delta \mathbf{v}(t) = \mathbf{v}(t+\Delta t) - \mathbf{v}(t)$.
+    *   Calculate the change in momentum density: $\Delta (\rho \mathbf{v})(t) = (\rho \mathbf{v})(t+\Delta t) - (\rho \mathbf{v})(t)$.
+*   **3.3 Compute Observed Temporal Derivatives**: Divide the temporal differences by $\Delta t$ to obtain the observed temporal derivatives: $\frac{\Delta \rho}{\Delta t}$, $\frac{\Delta \mathbf{v}}{\Delta t}$, and $\frac{\Delta (\rho \mathbf{v})}{\Delta t}$.
+*   **3.4 Visualize Temporal Changes**: Plot 2D slices of $\Delta \rho$ and the magnitude of $\Delta \mathbf{v}$ for a representative time interval to visualize the system's evolution.
+
+**Step 4: Candidate Equation 1: Mass Conservation (Continuity Equation) Validation**
+We will now validate the continuity equation, which states that the temporal change in density is balanced by the divergence of the mass flux.
+*   **4.1 Formulate Hypothesis**: The continuity equation is given by $\frac{\partial \rho}{\partial t} = - \nabla \cdot (\rho \mathbf{v})$.
+*   **4.2 Calculate Spatial Term**: For each time slice $t$ (from $t=0$ to $t=8$), compute the spatial term $S_M(t) = - \nabla \cdot (\rho \mathbf{v})(t)$ using the results from Step 2.
+*   **4.3 Calculate Observed Temporal Derivative**: Use the observed temporal derivative $T_M(t) = \frac{\Delta \rho(t)}{\Delta t}$ from Step 3.
+*   **4.4 Compute Residuals**: Calculate the absolute residual $R_M(t) = T_M(t) - S_M(t)$ for each spatial point and time interval. Additionally, compute the relative residual $R_{M,rel}(t) = |R_M(t)| / (|T_M(t)| + \epsilon)$, where $\epsilon$ is a small constant to prevent division by zero, providing a normalized measure of error.
+*   **4.5 Analyze and Plot Residuals**:
+    *   Generate 2D slices of $S_M(t)$, $T_M(t)$, $R_M(t)$, and $R_{M,rel}(t)$ for a representative time slice to visually compare the terms and the error.
+    *   Plot histograms of $R_M(t)$ and $R_{M,rel}(t)$ across the entire spatial domain for all time intervals to assess the distribution of errors.
+    *   Calculate and plot the mean absolute error (MAE), root mean square error (RMSE), and mean relative error (MRE) of $R_M(t)$ across the spatial domain for each time interval. This quantifies the agreement between the observed and predicted temporal evolution.
+
+**Step 5: Candidate Equation 2: Momentum Conservation (Euler-like) Validation**
+Next, we will validate a simplified form of the momentum equation, focusing on the advective acceleration term.
+*   **5.1 Formulate Hypothesis**: We will test the Euler-like momentum equation: $\frac{\partial \mathbf{v}}{\partial t} = - (\mathbf{v} \cdot \nabla) \mathbf{v}$, neglecting pressure gradients and viscous terms for this initial validation.
+*   **5.2 Calculate Spatial Term**: For each time slice $t$ (from $t=0$ to $t=8$), compute the spatial term $S_V(t) = - (\mathbf{v} \cdot \nabla) \mathbf{v}(t)$ using the results from Step 2. This is a vector field.
+*   **5.3 Calculate Observed Temporal Derivative**: Use the observed temporal derivative $T_V(t) = \frac{\Delta \mathbf{v}(t)}{\Delta t}$ from Step 3. This is also a vector field.
+*   **5.4 Compute Residuals**: Calculate the absolute residual vector $R_V(t) = T_V(t) - S_V(t)$ for each spatial point and time interval. Compute its magnitude $|R_V(t)|$. Additionally, calculate the relative residual magnitude $|R_{V,rel}(t)| = ||R_V(t)|| / (||T_V(t)|| + \epsilon)$.
+*   **5.5 Analyze and Plot Residuals**:
+    *   Generate 2D slices of the magnitude of $S_V(t)$, $T_V(t)$, $R_V(t)$, and $R_{V,rel}(t)$ for a representative time slice.
+    *   Plot histograms of the magnitude of $R_V(t)$ and $R_{V,rel}(t)$ for all time intervals.
+    *   Calculate and plot the MAE, RMSE, and MRE of the magnitude of $R_V(t)$ across the spatial domain for each time interval.
+    *   Explicitly note that if these residuals are significant and exhibit structured spatial patterns, the next logical step (in Step 7) will be to consider incorporating terms like pressure gradients and viscous forces into the hypothesis.
+
+**Step 6: Comprehensive Analysis of Balance Law Validation**
+This step involves a comparative analysis of the validation results for both candidate equations.
+*   **6.1 Compare Performance**: Create summary plots showing the evolution of the mean absolute residuals (MAE), root mean square errors (RMSE), and mean relative errors (MRE) over time for both the mass conservation and momentum conservation equations. This will allow for a direct comparison of how well each hypothesized law describes the system.
+*   **6.2 Identify Regions of Consistency/Deviation**: For each equation, analyze the spatial distribution of the absolute and relative residuals. Plot 2D slices of these residuals for different time steps, using a quantitative threshold (e.g., a percentage of the maximum value of the observed temporal derivative, or a multiple of the standard deviation of the residual) to highlight regions where the balance law holds well (low residual) and where it significantly deviates (high residual).
+*   **6.3 Quantify Overall Agreement**: Present tables or bar charts summarizing the overall agreement metrics (e.g., average MAE, RMSE, and MRE across all time intervals) for each candidate equation.
+
+**Step 7: Quantitative Inference and Refinement of Governing Equations**
+If the residuals for a balance law are consistently non-zero and exhibit structured spatial patterns, this suggests the presence of missing terms in our simplified hypotheses. This step moves from qualitative inference to a more quantitative exploration.
+*   **7.1 Analyze Residual Patterns**: Qualitatively examine the spatial patterns of the residual fields $R_M(t)$ and $R_V(t)$ (and their relative counterparts).
+    *   For mass conservation, if $R_M(t)$ is consistently positive or negative in certain regions, it could indicate a source or sink term.
+    *   For momentum conservation, generate 2D quiver plots of the residual vector field $R_V(t)$ for a representative time slice. This visualization can offer insights into the direction and magnitude of the unaccounted forces.
+*   **7.2 Hypothesize and Compute Missing Terms**: Based on the observed residual patterns, explicitly hypothesize the *form* of potential missing terms.
+    *   **Pressure Gradient**: If $R_V(t)$ shows patterns consistent with a force related to density variations, hypothesize a pressure gradient term. If an equation of state $P=f(\rho)$ is assumed (e.g., $P \propto \rho^\gamma$), calculate $\nabla P = \frac{dP}{d\rho} \nabla \rho$.
+    *   **Viscous Terms**: If $R_V(t)$ suggests diffusive effects, hypothesize viscous terms. Calculate the Laplacian of velocity ($\nabla^2 \mathbf{v}$).
+    *   **Source/Sink Terms**: For mass conservation, if $R_M(t)$ exhibits clear spatial structures, consider simple source or sink models.
+*   **7.3 Quantify Correlation with Residuals**: For each hypothesized missing term, quantify how well it correlates with the corresponding residual field. For example, compute the Pearson correlation coefficient or R-squared values between $-\frac{1}{\rho}\nabla P$ and $R_V(t)$, or between $\nu \nabla^2 \mathbf{v}$ and $R_V(t)$. This provides quantitative evidence for the nature of the missing physics.
+*   **7.4 Refine and Re-evaluate (Optional/Next Steps)**: If strong correlations are found, discuss how these terms could be incorporated into the balance laws. If feasible within the scope, re-evaluate the balance laws with the most promising added terms and quantify the improvement in residuals (MAE, RMSE, MRE). This step moves towards a more complete "discovery" of the governing equations.
+
+**Step 8: Final Synthesis and Conclusion**
+The final step is to synthesize all findings and draw conclusions about the underlying governing equation.
+*   **8.1 Summarize Validation Results**: Clearly state which candidate equations (or which parts of them) demonstrate strong consistency with the observed spatio-temporal dynamics, supported by the quantitative error metrics (MAE, RMSE, MRE) and visual analyses.
+*   **8.2 Identify Plausible Equations and Missing Components**: Based on the evidence, conclude on the most plausible underlying equation(s) that govern the system's evolution. Based on the quantitative analysis in Step 7, identify and discuss the likely nature and significance of any missing terms (e.g., "the momentum equation strongly suggests the presence of a pressure gradient term, as evidenced by a high correlation between $\nabla P$ and the momentum residual").
+*   **8.3 Discuss Limitations and Future Work**: Briefly discuss the limitations of the current analysis (e.g., first-order temporal approximation, limited number of time slices, assumptions about missing terms) and suggest future steps for further validation or discovery (e.g., exploring more complex equations of state, higher-order viscous terms, or external forces).
+
+Analysis results:
+### **Results and Discussion**
+
+This study aimed to discover the underlying spatio-temporal governing equations of a physical system described by ten discrete time slices of density and velocity fields on a 3D periodic grid. The methodology involved a constraint-based validation of candidate balance laws, where spatial and temporal derivative terms were computed from the data and used to evaluate the closure of hypothesized equations. This section presents the results of this analysis, from initial system characterization to the quantitative inference of missing physical terms and the final proposed governing equations.
+
+#### **1. Initial System Characterization and Evolution**
+
+The dataset represents a dynamic system within a periodic box of size $L=1$, resolved on a $128^3$ grid. The primary variables are the scalar density field, $\rho(t, \mathbf{x})$, and the vector velocity field, $\mathbf{v}(t, \mathbf{x})$. Initial data inspection confirmed the absence of non-finite values, ensuring data integrity.
+
+Visual analysis of the system's state at the initial ($t=0$) and final ($t=9$) time slices reveals a complex, turbulent-like fluid dynamic. As shown in Figure 1 (`data/step_1_density_slices_1_20260331_120311.png`), the density field exhibits intricate filamentary and clumpy structures. While the overall density remains close to a mean value of approximately 1.0, there are significant spatial fluctuations. Over the observed time evolution, these structures morph and translate, indicating a non-trivial underlying flow. The velocity field, visualized by its magnitude in Figure 2 (`data/step_1_speed_slices_2_20260331_120311.png`), shows regions of both high and low speed that are spatially correlated with the density structures. The flow is clearly heterogeneous, with coherent regions of high velocity that also evolve in time.
+
+The statistical distributions of the initial fields are presented in Figure 3 (`data/step_1_histograms_t0_3_20260331_120311.png`). The density histogram shows a narrow, near-Gaussian distribution centered around $\rho \approx 1.0$, with a range from approximately 0.987 to 1.007. This indicates that the system is weakly compressible. The velocity components ($v_x, v_y, v_z$) also exhibit near-Gaussian distributions centered around zero, suggesting that while there are significant local flows, there is no net bulk motion of the system. The velocity magnitudes reach values greater than 1.0, indicating supersonic or high Mach number regions relative to a typical sound speed in a medium with $\rho \approx 1$.
+
+#### **2. Validation of the Mass Conservation Law**
+
+The first candidate governing principle tested was the law of mass conservation, expressed by the continuity equation:
+$$
+\frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \mathbf{v}) = 0
+$$
+To validate this law, the observed temporal derivative, $T_M = \Delta \rho / \Delta t$, was compared against the predicted temporal evolution derived from the spatial term, $S_M = - \nabla \cdot (\rho \mathbf{v})$. The temporal derivative was approximated using a first-order forward difference between consecutive time slices, while the spatial divergence of the mass flux, $\nabla \cdot (\rho \mathbf{v})$, was computed with high accuracy using spectral methods.
+
+The residual of this balance law, $R_M = T_M - S_M$, quantifies the extent to which the continuity equation is satisfied by the data. Figure 4 (`data/step_2_mass_balance_slices_1_20260331_120829.png`) provides a visual comparison of these terms for a representative time interval ($t=4 \to 5$). The spatial patterns of the observed temporal change ($T_M$) and the predicted change ($S_M$) show a remarkable degree of similarity, both in structure and magnitude. The resulting residual field, $R_M$, is visibly smaller in magnitude than either of the primary terms, suggesting that the continuity equation is a good descriptor of the system's mass evolution. This is further supported by the histogram of the absolute residual, $|R_M|$, shown in Figure 5 (`data/step_2_mass_balance_hist_2_20260331_120829.png`), which is sharply peaked near zero.
+
+A quantitative analysis of the residuals across all nine time intervals provides a more rigorous assessment. The evolution of the Mean Absolute Error (MAE), Root Mean Square Error (RMSE), and Mean Relative Error (MRE) for the mass balance law is plotted in Figure 6 (`data/step_3_residual_metrics_summary_1_20260331_121118.png`). The error metrics remain consistently low and stable across all time intervals. The average error metrics are summarized in Table 1.
+
+**Table 1: Average Error Metrics for Candidate Balance Laws**
+| Balance Law             | Avg. MAE                 | Avg. RMSE                | Avg. MRE          |
+|-------------------------|--------------------------|--------------------------|-------------------|
+| Mass Conservation       | 0.035 (density/time)     | 0.048 (density/time)     | 38591.7           |
+| Momentum (Euler-like)   | 1.717 (length/time²)     | 2.102 (length/time²)     | 121.7             |
+
+The average MAE for the mass residual is approximately 0.035. Comparing this to the typical magnitudes of $T_M$ and $S_M$ (which are on the order of 0.1 to 0.5, as seen in Figure 4), the absolute error is relatively small. The extremely large MRE is an artifact of its definition, $MRE = \text{mean}(|R| / (|T| + \epsilon))$, where the denominator becomes very small in large regions of the domain where the temporal change in density is close to zero, thus artificially inflating the ratio. The low absolute errors (MAE and RMSE) are more physically meaningful and indicate that the continuity equation holds to a high degree of accuracy. The small, non-zero residual can be attributed to the first-order approximation of the temporal derivative and potential numerical noise.
+
+#### **3. Validation of the Simplified Momentum Conservation Law**
+
+The second candidate law was a simplified, Euler-like momentum equation that neglects pressure, viscosity, and other forces:
+$$
+\frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla) \mathbf{v} = 0
+$$
+This hypothesis posits that the acceleration of a fluid parcel is solely due to advection. The observed temporal derivative of velocity, $T_V = \Delta \mathbf{v} / \Delta t$, was compared against the spatial advective acceleration term, $S_V = -(\mathbf{v} \cdot \nabla) \mathbf{v}$.
+
+Visual inspection of the terms for the representative interval ($t=4 \to 5$), shown in Figure 7 (`data/step_2_momentum_balance_slices_1_20260331_120829.png`), immediately reveals a significant discrepancy. While the spatial term $S_V$ and temporal term $T_V$ exhibit some structural similarities, the magnitude of their vector difference, the residual $R_V = T_V - S_V$, is of the same order as the terms themselves. The histogram of the residual magnitude, $|R_V|$, in Figure 8 (`data/step_2_momentum_balance_hist_2_20260331_120829.png`), confirms that the residual is broadly distributed and significantly non-zero.
+
+The quantitative error metrics, summarized in Table 1 and Figure 6, reinforce this conclusion. The average MAE for the momentum residual is 1.717, which is comparable to the magnitudes of the terms being balanced (typically in the range of 2-4, as seen in Figure 7). This is in stark contrast to the mass conservation case, where the residual was an order of magnitude smaller than the balanced terms. The high MRE of 121.7 further confirms that the simplified momentum equation is a poor model for the system's dynamics.
+
+The failure of this simple model is not random noise; the residual field $R_V$ represents a structured, unaccounted-for acceleration field. Figure 9 (`data/step_3_rv_quiver_1_20260331_121118.png`) displays a quiver plot of the residual vector field on a 2D slice. The vectors are not randomly oriented but form coherent patterns, such as large-scale swirls and flows pointing from high-density regions to low-density regions. This strongly suggests the presence of a missing physical force in the hypothesized equation.
+
+#### **4. Quantitative Inference and Refinement of the Momentum Equation**
+
+The structured nature of the momentum residual $R_V$ provides a clear path toward discovering the missing physics. Based on the principles of fluid dynamics, two primary candidates for the missing force are the pressure gradient and viscous dissipation.
+
+**Hypothesis 1: Pressure Gradient Force**
+
+The most common force in a fluid system is the pressure gradient, which acts to push fluid from high-pressure to low-pressure regions. The associated acceleration term is $-\frac{1}{\rho}\nabla P$. To test this hypothesis, a simple equation of state was assumed, where pressure is proportional to density, $P \propto \rho$. This is characteristic of an isothermal ideal gas. Under this assumption, the pressure gradient force term becomes proportional to $-\frac{1}{\rho}\nabla\rho$. This hypothesized force term, $F_P = -\frac{1}{\rho}\nabla\rho$, was computed for each time slice.
+
+To quantify the relationship between the momentum residual and this hypothesized force, the Pearson correlation coefficient was computed between the components of $R_V$ and $F_P$ for the representative time slice $t=4$. The results are presented in Table 2.
+
+**Table 2: Pearson Correlation Coefficients between Momentum Residual ($R_V$) and Hypothesized Force Terms at t=4**
+| Component | Correlation with Pressure Term ($F_P$) | Correlation with Viscous Term ($F_\nu$) |
+|-----------|----------------------------------------|-----------------------------------------|
+| x         | 0.610                                  | 0.140                                   |
+| y         | 0.641                                  | 0.142                                   |
+| z         | 0.606                                  | 0.143                                   |
+
+The correlation coefficients between the residual and the pressure term are all strongly positive and significant, with values around 0.60-0.64. This indicates a moderately strong linear relationship. The scatter plots in Figure 10 (`data/step_3_rv_force_correlation_scatter_1_20260331_121118.png`, top row) visually confirm this correlation, showing a clear diagonal trend between the components of the residual and the components of the pressure force. This provides compelling evidence that a pressure gradient force is a major component of the missing physics.
+
+**Hypothesis 2: Viscous Force**
+
+Another candidate is a viscous force, which acts to dissipate kinetic energy and smooth out velocity gradients. For a Newtonian fluid, this is often modeled by a term proportional to the Laplacian of the velocity, $\nu \nabla^2 \mathbf{v}$. This hypothesized viscous force, $F_\nu = \nabla^2 \mathbf{v}$, was computed and correlated with the momentum residual.
+
+As shown in Table 2, the Pearson correlation coefficients between the components of $R_V$ and $F_\nu$ are very low, approximately 0.14 for all components. This indicates a very weak, almost negligible linear relationship. The corresponding scatter plots in Figure 10 (bottom row) show amorphous, cloud-like distributions, further confirming the lack of a simple linear relationship between the residual and the viscous term. This suggests that either viscosity is not a dominant force in this system, or it takes a more complex form than the simple Laplacian model.
+
+#### **5. Conclusion on the Governing Equations**
+
+Based on the comprehensive validation and inference process, the spatio-temporal dynamics of the system are best described by the following set of partial differential equations:
+
+1.  **Continuity Equation (Mass Conservation):**
+    $$
+    \frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \mathbf{v}) = 0
+    $$
+    This equation is strongly supported by the data, with residuals that are an order of magnitude smaller than the primary terms and can be reasonably attributed to numerical approximations.
+
+2.  **Compressible Euler Equation (Momentum Conservation):**
+    $$
+    \frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla) \mathbf{v} = -\frac{1}{\rho}\nabla P
+    $$
+    The analysis provides overwhelming evidence for the necessity of both the advective term, $(\mathbf{v} \cdot \nabla) \mathbf{v}$, and a pressure gradient term, $-\frac{1}{\rho}\nabla P$. The strong correlation between the momentum residual and a pressure term derived from the assumption $P \propto \rho$ suggests that the system behaves like a compressible, inviscid fluid. The contribution from a simple viscous term of the form $\nu \nabla^2 \mathbf{v}$ appears to be negligible.
+
+In summary, the system is identified as being governed by the **compressible Euler equations**.
+
+#### **6. Limitations and Future Work**
+
+While this analysis provides strong evidence for the proposed governing equations, several limitations should be acknowledged:
+
+*   **Temporal Discretization:** The use of a first-order forward difference for temporal derivatives is a known source of error. The availability of only ten time slices prevented the use of higher-order schemes.
+*   **Equation of State:** The inference of the pressure term relied on the simple assumption that $P \propto \rho$. While this led to a strong correlation, the true equation of state could be more complex (e.g., $P \propto \rho^\gamma$ for an adiabatic process).
+*   **Scope of Tested Models:** The analysis was limited to standard fluid dynamics terms. Other physics, such as external forcing or more complex dissipative mechanisms, were not explored.
+
+Future work could build upon these findings in several ways. Acquiring data with higher temporal resolution would allow for more accurate temporal derivative calculations and reduce a key source of uncertainty. Furthermore, employing advanced equation discovery techniques, such as sparse regression (e.g., SINDy), could be used to systematically search a library of candidate functions to determine the precise functional form of the pressure term and test for the presence of other, more subtle physical effects.
+
+**Respond in exactly this format:**
+
+\\begin{COMMENTS}
+<COMMENTS>
+\\end{COMMENTS}
+
+In <COMMENTS>, put your comments. Your comments should be short, unless you identify issues with the input data description.
+
+###### PROMPT BEGINS ########
+
+###### PROMPT ENDS ########
+
+
+###### PROMPT ENDS ########
+
+Human: You are provided with the following inputs:
+
+1) A description of a dataset
+2) A current scientific idea or hypothesis
+3) A current research plan
+4) The results obtained from executing that plan
+5) A cumulative report documenting all previous analyses performed on the same dataset
+
+Your task is to critically evaluate the current analysis in the context of all prior work.
+The goal is not to summarize, but to provide actionable, technically informed feedback that will improve the scientific quality, robustness, and insight of future iterations.
+
+Assume that:
+- The dataset is fixed
+- Prior analyses are known and accessible
+- Future agents will use your feedback to design the next research iteration
+
+**Evaluation Guidelines (must follow)**
+**Be a hard critic.**
+    - Identify weaknesses, gaps, overclaims, and missed opportunities.
+    - Treat the analysis as if you were a skeptical but constructive reviewer.
+
+**No Redundant Suggestions.**
+- Do not propose repeating analyses already performed unless:
+    - they failed,
+    - they were methodologically flawed, or
+    - you can clearly articulate how to improve them.
+
+**Context-Aware Critique.**
+- Explicitly take into account:
+    - what has already been tried,
+    - what worked,
+    - what did not,
+    - and what assumptions are now constrained by prior results.
+- For things that failed, state whether they are strictly neccesary or could be done in another way
+
+**Insight-Oriented Feedback.**
+- Focus on suggestions that could:
+    - strengthen causal interpretation,
+    - reduce uncertainty or bias,
+    - reveal new structure in the data,
+    - or test alternative explanations.
+- Avoid superficial “more data / more models” recommendations unless justified.
+
+**Big picture**
+- Your feedback must be used to improve the quality of the work but not to just make it overly complicated
+- We want to perform the minimum analysis needed to yield robust and sound conclusions and to have enough material for a paper
+- Ideally, if a method is simpler and yield the same results, the simpler should be used as will be more interpretable
+- Ultimately, we are interested in learning about science, not super technical details of the way to analyze the data
+
+**Forward-Looking.**
+- Your feedback should not only improve performance, but also help the project learn something new.
+
+Data description:
+We have collected some data from a physical system. The system resides on a periodic box of size L = 1 (in arbitrary units).
+
+The data is located in /Users/fvillaescusa/Library/CloudStorage/Dropbox/Denario/Brandeis/Fluids/data/system.npy
+
+The shape of the data is: (10, 4, 128, 128, 128)
+
+- The first index corresponds to different time slices
+- The Second index represents different variables of the simulation (velocity components (3) and density)
+- The remaining three indices label different spatial points (128^3)
+
+Your goal is to discover the underlying equation governing the spatial-temporal evolution of the system.
+
+Make lots of plots for your analysis.
+
+Current idea: 
+**Title**: Constraint-Based Spatio-Temporal Equation Discovery via Balance Law Validation
+
+**Description**: This research aims to uncover the fundamental spatio-temporal governing equation by rigorously validating candidate balance laws against the observed system dynamics. Leveraging the high 128^3 spatial resolution at each of the 10 time slices, we will precisely compute all relevant spatial derivative terms—gradients, divergences, curls, and advective accelerations—for density and velocity fields. For hypothesized governing equations (e.g., mass and momentum conservation), we will evaluate the spatial balance of these derived terms at each time step, identifying regions of consistency or deviation. Crucially, rather than relying on noisy direct temporal derivatives for *de novo* discovery, we will assess the temporal consistency of these spatial balances by comparing the predicted temporal evolution (derived solely from spatial terms) against the observed differences between consecutive time slices. This approach directly addresses limited temporal data by using robust spatial computations to constrain spatio-temporal dynamics. The objective is to robustly identify equations exhibiting both spatial consistency and predictive power over the system's observed temporal trajectory, thereby providing strong evidence for the true underlying spatio-temporal dynamics.
+
+Current research plan:
+Our objective is to uncover the fundamental spatio-temporal governing equation of the system by rigorously validating candidate balance laws against the observed dynamics. This will involve precise computation of spatial derivatives and a systematic comparison of predicted temporal evolution (derived from these spatial terms) with the observed temporal changes.
+
+Here is the detailed methodology we will follow:
+
+**Step 1: Data Loading and Initial Exploration**
+Your first task will be to load the provided dataset and familiarize yourself with its structure.
+*   **1.1 Load Data**: Load the `system.npy` file into our analysis environment.
+*   **1.1.1 Data Sanity Check**: Check for `NaN` values, `inf` values, or any other anomalies in the loaded density and velocity fields. Report any findings.
+*   **1.2 Extract Variables**: Separate the data into its constituent fields: density ($\rho$) and the three components of velocity ($\mathbf{v} = (v_x, v_y, v_z)$). These fields are available for all 10 time slices.
+*   **1.3 Define Spatial Grid**: Establish the spatial coordinates $(x, y, z)$ for our 128x128x128 grid. Given the periodic box size $L=1$, the grid spacing will be $\Delta x = \Delta y = \Delta z = L/128$.
+*   **1.4 Initial Visualizations**: To gain an initial understanding of the system's state and evolution, generate 2D slices (e.g., at $z=L/2$) of the density field and the magnitude of the velocity field for the first and last time slices. Additionally, plot histograms of density and velocity components for a representative time slice to observe their distributions.
+
+**Step 2: Spatial Derivative Computation**
+This step is critical for evaluating the spatial terms of our candidate balance laws. You will implement robust numerical methods for calculating spatial derivatives, ensuring proper handling of the periodic boundary conditions.
+*   **2.1 Implement Spectral and Finite Difference Schemes**:
+    *   **Primary Method (Spectral)**: Develop functions to compute spatial derivatives (gradients, divergence, curl, Laplacian) using Fast Fourier Transforms (FFTs), leveraging the periodic boundary conditions for high accuracy and reduced numerical noise.
+    *   **Robustness Check (Finite Difference)**: Implement second-order central difference schemes for all derivatives. These schemes must correctly account for the periodic nature of the domain (e.g., by wrapping around indices).
+*   **2.2 Compute Gradients**: For each time slice, calculate the gradient of the density field ($\nabla \rho$) and the gradients of each velocity component ($\nabla v_x, \nabla v_y, \nabla v_z$).
+*   **2.3 Compute Divergences**: Calculate the divergence of the velocity field ($\nabla \cdot \mathbf{v}$) and the divergence of the mass flux ($\nabla \cdot (\rho \mathbf{v})$). The latter requires first computing the mass flux vector $\rho \mathbf{v}$.
+*   **2.4 Compute Curl**: Calculate the curl of the velocity field ($\nabla \times \mathbf{v}$).
+*   **2.5 Compute Advective Acceleration**: Calculate the advective acceleration term $(\mathbf{v} \cdot \nabla) \mathbf{v}$. This involves computing $\mathbf{v} \cdot \nabla v_x$, $\mathbf{v} \cdot \nabla v_y$, and $\mathbf{v} \cdot \nabla v_z$.
+*   **2.6 Visualize Spatial Derivatives**: Generate 2D slices of the magnitude of selected computed derivatives (e.g., $|\nabla \rho|$, $|\nabla \cdot \mathbf{v}|$, $|(\mathbf{v} \cdot \nabla) \mathbf{v}|$) for a representative time slice to visually inspect their spatial patterns. Compare results obtained from spectral and finite difference methods to ensure consistency and assess numerical accuracy.
+
+**Step 3: Temporal Derivative Computation**
+Next, we will quantify the observed temporal evolution of the system's variables.
+*   **3.1 Determine Time Step and Approximation**:
+    *   Assume the 10 time slices are equally spaced. Since no absolute time scale is provided, we will assume $\Delta t = 1$ (in arbitrary units) for the purpose of relative comparison of terms.
+    *   Acknowledge that using forward differences (e.g., $\Delta \rho / \Delta t$) is a first-order approximation of the true temporal derivative $\partial \rho / \partial t$. This limitation should be considered when interpreting residuals.
+*   **3.2 Compute Temporal Differences**: For each time interval from $t$ to $t+\Delta t$ (i.e., for 9 intervals):
+    *   Calculate the change in density: $\Delta \rho(t) = \rho(t+\Delta t) - \rho(t)$.
+    *   Calculate the change in velocity: $\Delta \mathbf{v}(t) = \mathbf{v}(t+\Delta t) - \mathbf{v}(t)$.
+    *   Calculate the change in momentum density: $\Delta (\rho \mathbf{v})(t) = (\rho \mathbf{v})(t+\Delta t) - (\rho \mathbf{v})(t)$.
+*   **3.3 Compute Observed Temporal Derivatives**: Divide the temporal differences by $\Delta t$ to obtain the observed temporal derivatives: $\frac{\Delta \rho}{\Delta t}$, $\frac{\Delta \mathbf{v}}{\Delta t}$, and $\frac{\Delta (\rho \mathbf{v})}{\Delta t}$.
+*   **3.4 Visualize Temporal Changes**: Plot 2D slices of $\Delta \rho$ and the magnitude of $\Delta \mathbf{v}$ for a representative time interval to visualize the system's evolution.
+
+**Step 4: Candidate Equation 1: Mass Conservation (Continuity Equation) Validation**
+We will now validate the continuity equation, which states that the temporal change in density is balanced by the divergence of the mass flux.
+*   **4.1 Formulate Hypothesis**: The continuity equation is given by $\frac{\partial \rho}{\partial t} = - \nabla \cdot (\rho \mathbf{v})$.
+*   **4.2 Calculate Spatial Term**: For each time slice $t$ (from $t=0$ to $t=8$), compute the spatial term $S_M(t) = - \nabla \cdot (\rho \mathbf{v})(t)$ using the results from Step 2.
+*   **4.3 Calculate Observed Temporal Derivative**: Use the observed temporal derivative $T_M(t) = \frac{\Delta \rho(t)}{\Delta t}$ from Step 3.
+*   **4.4 Compute Residuals**: Calculate the absolute residual $R_M(t) = T_M(t) - S_M(t)$ for each spatial point and time interval. Additionally, compute the relative residual $R_{M,rel}(t) = |R_M(t)| / (|T_M(t)| + \epsilon)$, where $\epsilon$ is a small constant to prevent division by zero, providing a normalized measure of error.
+*   **4.5 Analyze and Plot Residuals**:
+    *   Generate 2D slices of $S_M(t)$, $T_M(t)$, $R_M(t)$, and $R_{M,rel}(t)$ for a representative time slice to visually compare the terms and the error.
+    *   Plot histograms of $R_M(t)$ and $R_{M,rel}(t)$ across the entire spatial domain for all time intervals to assess the distribution of errors.
+    *   Calculate and plot the mean absolute error (MAE), root mean square error (RMSE), and mean relative error (MRE) of $R_M(t)$ across the spatial domain for each time interval. This quantifies the agreement between the observed and predicted temporal evolution.
+
+**Step 5: Candidate Equation 2: Momentum Conservation (Euler-like) Validation**
+Next, we will validate a simplified form of the momentum equation, focusing on the advective acceleration term.
+*   **5.1 Formulate Hypothesis**: We will test the Euler-like momentum equation: $\frac{\partial \mathbf{v}}{\partial t} = - (\mathbf{v} \cdot \nabla) \mathbf{v}$, neglecting pressure gradients and viscous terms for this initial validation.
+*   **5.2 Calculate Spatial Term**: For each time slice $t$ (from $t=0$ to $t=8$), compute the spatial term $S_V(t) = - (\mathbf{v} \cdot \nabla) \mathbf{v}(t)$ using the results from Step 2. This is a vector field.
+*   **5.3 Calculate Observed Temporal Derivative**: Use the observed temporal derivative $T_V(t) = \frac{\Delta \mathbf{v}(t)}{\Delta t}$ from Step 3. This is also a vector field.
+*   **5.4 Compute Residuals**: Calculate the absolute residual vector $R_V(t) = T_V(t) - S_V(t)$ for each spatial point and time interval. Compute its magnitude $|R_V(t)|$. Additionally, calculate the relative residual magnitude $|R_{V,rel}(t)| = ||R_V(t)|| / (||T_V(t)|| + \epsilon)$.
+*   **5.5 Analyze and Plot Residuals**:
+    *   Generate 2D slices of the magnitude of $S_V(t)$, $T_V(t)$, $R_V(t)$, and $R_{V,rel}(t)$ for a representative time slice.
+    *   Plot histograms of the magnitude of $R_V(t)$ and $R_{V,rel}(t)$ for all time intervals.
+    *   Calculate and plot the MAE, RMSE, and MRE of the magnitude of $R_V(t)$ across the spatial domain for each time interval.
+    *   Explicitly note that if these residuals are significant and exhibit structured spatial patterns, the next logical step (in Step 7) will be to consider incorporating terms like pressure gradients and viscous forces into the hypothesis.
+
+**Step 6: Comprehensive Analysis of Balance Law Validation**
+This step involves a comparative analysis of the validation results for both candidate equations.
+*   **6.1 Compare Performance**: Create summary plots showing the evolution of the mean absolute residuals (MAE), root mean square errors (RMSE), and mean relative errors (MRE) over time for both the mass conservation and momentum conservation equations. This will allow for a direct comparison of how well each hypothesized law describes the system.
+*   **6.2 Identify Regions of Consistency/Deviation**: For each equation, analyze the spatial distribution of the absolute and relative residuals. Plot 2D slices of these residuals for different time steps, using a quantitative threshold (e.g., a percentage of the maximum value of the observed temporal derivative, or a multiple of the standard deviation of the residual) to highlight regions where the balance law holds well (low residual) and where it significantly deviates (high residual).
+*   **6.3 Quantify Overall Agreement**: Present tables or bar charts summarizing the overall agreement metrics (e.g., average MAE, RMSE, and MRE across all time intervals) for each candidate equation.
+
+**Step 7: Quantitative Inference and Refinement of Governing Equations**
+If the residuals for a balance law are consistently non-zero and exhibit structured spatial patterns, this suggests the presence of missing terms in our simplified hypotheses. This step moves from qualitative inference to a more quantitative exploration.
+*   **7.1 Analyze Residual Patterns**: Qualitatively examine the spatial patterns of the residual fields $R_M(t)$ and $R_V(t)$ (and their relative counterparts).
+    *   For mass conservation, if $R_M(t)$ is consistently positive or negative in certain regions, it could indicate a source or sink term.
+    *   For momentum conservation, generate 2D quiver plots of the residual vector field $R_V(t)$ for a representative time slice. This visualization can offer insights into the direction and magnitude of the unaccounted forces.
+*   **7.2 Hypothesize and Compute Missing Terms**: Based on the observed residual patterns, explicitly hypothesize the *form* of potential missing terms.
+    *   **Pressure Gradient**: If $R_V(t)$ shows patterns consistent with a force related to density variations, hypothesize a pressure gradient term. If an equation of state $P=f(\rho)$ is assumed (e.g., $P \propto \rho^\gamma$), calculate $\nabla P = \frac{dP}{d\rho} \nabla \rho$.
+    *   **Viscous Terms**: If $R_V(t)$ suggests diffusive effects, hypothesize viscous terms. Calculate the Laplacian of velocity ($\nabla^2 \mathbf{v}$).
+    *   **Source/Sink Terms**: For mass conservation, if $R_M(t)$ exhibits clear spatial structures, consider simple source or sink models.
+*   **7.3 Quantify Correlation with Residuals**: For each hypothesized missing term, quantify how well it correlates with the corresponding residual field. For example, compute the Pearson correlation coefficient or R-squared values between $-\frac{1}{\rho}\nabla P$ and $R_V(t)$, or between $\nu \nabla^2 \mathbf{v}$ and $R_V(t)$. This provides quantitative evidence for the nature of the missing physics.
+*   **7.4 Refine and Re-evaluate (Optional/Next Steps)**: If strong correlations are found, discuss how these terms could be incorporated into the balance laws. If feasible within the scope, re-evaluate the balance laws with the most promising added terms and quantify the improvement in residuals (MAE, RMSE, MRE). This step moves towards a more complete "discovery" of the governing equations.
+
+**Step 8: Final Synthesis and Conclusion**
+The final step is to synthesize all findings and draw conclusions about the underlying governing equation.
+*   **8.1 Summarize Validation Results**: Clearly state which candidate equations (or which parts of them) demonstrate strong consistency with the observed spatio-temporal dynamics, supported by the quantitative error metrics (MAE, RMSE, MRE) and visual analyses.
+*   **8.2 Identify Plausible Equations and Missing Components**: Based on the evidence, conclude on the most plausible underlying equation(s) that govern the system's evolution. Based on the quantitative analysis in Step 7, identify and discuss the likely nature and significance of any missing terms (e.g., "the momentum equation strongly suggests the presence of a pressure gradient term, as evidenced by a high correlation between $\nabla P$ and the momentum residual").
+*   **8.3 Discuss Limitations and Future Work**: Briefly discuss the limitations of the current analysis (e.g., first-order temporal approximation, limited number of time slices, assumptions about missing terms) and suggest future steps for further validation or discovery (e.g., exploring more complex equations of state, higher-order viscous terms, or external forces).
+
+Current results:
+### **Results and Discussion**
+
+This study aimed to discover the underlying spatio-temporal governing equations of a physical system described by ten discrete time slices of density and velocity fields on a 3D periodic grid. The methodology involved a constraint-based validation of candidate balance laws, where spatial and temporal derivative terms were computed from the data and used to evaluate the closure of hypothesized equations. This section presents the results of this analysis, from initial system characterization to the quantitative inference of missing physical terms and the final proposed governing equations.
+
+#### **1. Initial System Characterization and Evolution**
+
+The dataset represents a dynamic system within a periodic box of size $L=1$, resolved on a $128^3$ grid. The primary variables are the scalar density field, $\rho(t, \mathbf{x})$, and the vector velocity field, $\mathbf{v}(t, \mathbf{x})$. Initial data inspection confirmed the absence of non-finite values, ensuring data integrity.
+
+Visual analysis of the system's state at the initial ($t=0$) and final ($t=9$) time slices reveals a complex, turbulent-like fluid dynamic. As shown in Figure 1 (`data/step_1_density_slices_1_20260331_120311.png`), the density field exhibits intricate filamentary and clumpy structures. While the overall density remains close to a mean value of approximately 1.0, there are significant spatial fluctuations. Over the observed time evolution, these structures morph and translate, indicating a non-trivial underlying flow. The velocity field, visualized by its magnitude in Figure 2 (`data/step_1_speed_slices_2_20260331_120311.png`), shows regions of both high and low speed that are spatially correlated with the density structures. The flow is clearly heterogeneous, with coherent regions of high velocity that also evolve in time.
+
+The statistical distributions of the initial fields are presented in Figure 3 (`data/step_1_histograms_t0_3_20260331_120311.png`). The density histogram shows a narrow, near-Gaussian distribution centered around $\rho \approx 1.0$, with a range from approximately 0.987 to 1.007. This indicates that the system is weakly compressible. The velocity components ($v_x, v_y, v_z$) also exhibit near-Gaussian distributions centered around zero, suggesting that while there are significant local flows, there is no net bulk motion of the system. The velocity magnitudes reach values greater than 1.0, indicating supersonic or high Mach number regions relative to a typical sound speed in a medium with $\rho \approx 1$.
+
+#### **2. Validation of the Mass Conservation Law**
+
+The first candidate governing principle tested was the law of mass conservation, expressed by the continuity equation:
+$$
+\frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \mathbf{v}) = 0
+$$
+To validate this law, the observed temporal derivative, $T_M = \Delta \rho / \Delta t$, was compared against the predicted temporal evolution derived from the spatial term, $S_M = - \nabla \cdot (\rho \mathbf{v})$. The temporal derivative was approximated using a first-order forward difference between consecutive time slices, while the spatial divergence of the mass flux, $\nabla \cdot (\rho \mathbf{v})$, was computed with high accuracy using spectral methods.
+
+The residual of this balance law, $R_M = T_M - S_M$, quantifies the extent to which the continuity equation is satisfied by the data. Figure 4 (`data/step_2_mass_balance_slices_1_20260331_120829.png`) provides a visual comparison of these terms for a representative time interval ($t=4 \to 5$). The spatial patterns of the observed temporal change ($T_M$) and the predicted change ($S_M$) show a remarkable degree of similarity, both in structure and magnitude. The resulting residual field, $R_M$, is visibly smaller in magnitude than either of the primary terms, suggesting that the continuity equation is a good descriptor of the system's mass evolution. This is further supported by the histogram of the absolute residual, $|R_M|$, shown in Figure 5 (`data/step_2_mass_balance_hist_2_20260331_120829.png`), which is sharply peaked near zero.
+
+A quantitative analysis of the residuals across all nine time intervals provides a more rigorous assessment. The evolution of the Mean Absolute Error (MAE), Root Mean Square Error (RMSE), and Mean Relative Error (MRE) for the mass balance law is plotted in Figure 6 (`data/step_3_residual_metrics_summary_1_20260331_121118.png`). The error metrics remain consistently low and stable across all time intervals. The average error metrics are summarized in Table 1.
+
+**Table 1: Average Error Metrics for Candidate Balance Laws**
+| Balance Law             | Avg. MAE                 | Avg. RMSE                | Avg. MRE          |
+|-------------------------|--------------------------|--------------------------|-------------------|
+| Mass Conservation       | 0.035 (density/time)     | 0.048 (density/time)     | 38591.7           |
+| Momentum (Euler-like)   | 1.717 (length/time²)     | 2.102 (length/time²)     | 121.7             |
+
+The average MAE for the mass residual is approximately 0.035. Comparing this to the typical magnitudes of $T_M$ and $S_M$ (which are on the order of 0.1 to 0.5, as seen in Figure 4), the absolute error is relatively small. The extremely large MRE is an artifact of its definition, $MRE = \text{mean}(|R| / (|T| + \epsilon))$, where the denominator becomes very small in large regions of the domain where the temporal change in density is close to zero, thus artificially inflating the ratio. The low absolute errors (MAE and RMSE) are more physically meaningful and indicate that the continuity equation holds to a high degree of accuracy. The small, non-zero residual can be attributed to the first-order approximation of the temporal derivative and potential numerical noise.
+
+#### **3. Validation of the Simplified Momentum Conservation Law**
+
+The second candidate law was a simplified, Euler-like momentum equation that neglects pressure, viscosity, and other forces:
+$$
+\frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla) \mathbf{v} = 0
+$$
+This hypothesis posits that the acceleration of a fluid parcel is solely due to advection. The observed temporal derivative of velocity, $T_V = \Delta \mathbf{v} / \Delta t$, was compared against the spatial advective acceleration term, $S_V = -(\mathbf{v} \cdot \nabla) \mathbf{v}$.
+
+Visual inspection of the terms for the representative interval ($t=4 \to 5$), shown in Figure 7 (`data/step_2_momentum_balance_slices_1_20260331_120829.png`), immediately reveals a significant discrepancy. While the spatial term $S_V$ and temporal term $T_V$ exhibit some structural similarities, the magnitude of their vector difference, the residual $R_V = T_V - S_V$, is of the same order as the terms themselves. The histogram of the residual magnitude, $|R_V|$, in Figure 8 (`data/step_2_momentum_balance_hist_2_20260331_120829.png`), confirms that the residual is broadly distributed and significantly non-zero.
+
+The quantitative error metrics, summarized in Table 1 and Figure 6, reinforce this conclusion. The average MAE for the momentum residual is 1.717, which is comparable to the magnitudes of the terms being balanced (typically in the range of 2-4, as seen in Figure 7). This is in stark contrast to the mass conservation case, where the residual was an order of magnitude smaller than the balanced terms. The high MRE of 121.7 further confirms that the simplified momentum equation is a poor model for the system's dynamics.
+
+The failure of this simple model is not random noise; the residual field $R_V$ represents a structured, unaccounted-for acceleration field. Figure 9 (`data/step_3_rv_quiver_1_20260331_121118.png`) displays a quiver plot of the residual vector field on a 2D slice. The vectors are not randomly oriented but form coherent patterns, such as large-scale swirls and flows pointing from high-density regions to low-density regions. This strongly suggests the presence of a missing physical force in the hypothesized equation.
+
+#### **4. Quantitative Inference and Refinement of the Momentum Equation**
+
+The structured nature of the momentum residual $R_V$ provides a clear path toward discovering the missing physics. Based on the principles of fluid dynamics, two primary candidates for the missing force are the pressure gradient and viscous dissipation.
+
+**Hypothesis 1: Pressure Gradient Force**
+
+The most common force in a fluid system is the pressure gradient, which acts to push fluid from high-pressure to low-pressure regions. The associated acceleration term is $-\frac{1}{\rho}\nabla P$. To test this hypothesis, a simple equation of state was assumed, where pressure is proportional to density, $P \propto \rho$. This is characteristic of an isothermal ideal gas. Under this assumption, the pressure gradient force term becomes proportional to $-\frac{1}{\rho}\nabla\rho$. This hypothesized force term, $F_P = -\frac{1}{\rho}\nabla\rho$, was computed for each time slice.
+
+To quantify the relationship between the momentum residual and this hypothesized force, the Pearson correlation coefficient was computed between the components of $R_V$ and $F_P$ for the representative time slice $t=4$. The results are presented in Table 2.
+
+**Table 2: Pearson Correlation Coefficients between Momentum Residual ($R_V$) and Hypothesized Force Terms at t=4**
+| Component | Correlation with Pressure Term ($F_P$) | Correlation with Viscous Term ($F_\nu$) |
+|-----------|----------------------------------------|-----------------------------------------|
+| x         | 0.610                                  | 0.140                                   |
+| y         | 0.641                                  | 0.142                                   |
+| z         | 0.606                                  | 0.143                                   |
+
+The correlation coefficients between the residual and the pressure term are all strongly positive and significant, with values around 0.60-0.64. This indicates a moderately strong linear relationship. The scatter plots in Figure 10 (`data/step_3_rv_force_correlation_scatter_1_20260331_121118.png`, top row) visually confirm this correlation, showing a clear diagonal trend between the components of the residual and the components of the pressure force. This provides compelling evidence that a pressure gradient force is a major component of the missing physics.
+
+**Hypothesis 2: Viscous Force**
+
+Another candidate is a viscous force, which acts to dissipate kinetic energy and smooth out velocity gradients. For a Newtonian fluid, this is often modeled by a term proportional to the Laplacian of the velocity, $\nu \nabla^2 \mathbf{v}$. This hypothesized viscous force, $F_\nu = \nabla^2 \mathbf{v}$, was computed and correlated with the momentum residual.
+
+As shown in Table 2, the Pearson correlation coefficients between the components of $R_V$ and $F_\nu$ are very low, approximately 0.14 for all components. This indicates a very weak, almost negligible linear relationship. The corresponding scatter plots in Figure 10 (bottom row) show amorphous, cloud-like distributions, further confirming the lack of a simple linear relationship between the residual and the viscous term. This suggests that either viscosity is not a dominant force in this system, or it takes a more complex form than the simple Laplacian model.
+
+#### **5. Conclusion on the Governing Equations**
+
+Based on the comprehensive validation and inference process, the spatio-temporal dynamics of the system are best described by the following set of partial differential equations:
+
+1.  **Continuity Equation (Mass Conservation):**
+    $$
+    \frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \mathbf{v}) = 0
+    $$
+    This equation is strongly supported by the data, with residuals that are an order of magnitude smaller than the primary terms and can be reasonably attributed to numerical approximations.
+
+2.  **Compressible Euler Equation (Momentum Conservation):**
+    $$
+    \frac{\partial \mathbf{v}}{\partial t} + (\mathbf{v} \cdot \nabla) \mathbf{v} = -\frac{1}{\rho}\nabla P
+    $$
+    The analysis provides overwhelming evidence for the necessity of both the advective term, $(\mathbf{v} \cdot \nabla) \mathbf{v}$, and a pressure gradient term, $-\frac{1}{\rho}\nabla P$. The strong correlation between the momentum residual and a pressure term derived from the assumption $P \propto \rho$ suggests that the system behaves like a compressible, inviscid fluid. The contribution from a simple viscous term of the form $\nu \nabla^2 \mathbf{v}$ appears to be negligible.
+
+In summary, the system is identified as being governed by the **compressible Euler equations**.
+
+#### **6. Limitations and Future Work**
+
+While this analysis provides strong evidence for the proposed governing equations, several limitations should be acknowledged:
+
+*   **Temporal Discretization:** The use of a first-order forward difference for temporal derivatives is a known source of error. The availability of only ten time slices prevented the use of higher-order schemes.
+*   **Equation of State:** The inference of the pressure term relied on the simple assumption that $P \propto \rho$. While this led to a strong correlation, the true equation of state could be more complex (e.g., $P \propto \rho^\gamma$ for an adiabatic process).
+*   **Scope of Tested Models:** The analysis was limited to standard fluid dynamics terms. Other physics, such as external forcing or more complex dissipative mechanisms, were not explored.
+
+Future work could build upon these findings in several ways. Acquiring data with higher temporal resolution would allow for more accurate temporal derivative calculations and reduce a key source of uncertainty. Furthermore, employing advanced equation discovery techniques, such as sparse regression (e.g., SINDy), could be used to systematically search a library of candidate functions to determine the precise functional form of the pressure term and test for the presence of other, more subtle physical effects.
+
+Report with previous results:
+
+
+**Respond in exactly this format:**
+
+\\begin{FEEDBACK}
+<FEEDBACK>
+\\end{FEEDBACK}
+
+In <FEEDBACK>, put your evaluation.
+
+###### PROMPT ENDS ########
+
+\begin{COMMENTS}
+The analysis results identify several limitations that are directly attributable to constraints described in the dataset.
+
+1.  **Constraint:** **Limited temporal sample size (10 time slices).**
+    *   **How it limits the analysis:** The analysis explicitly states, "The use of a first-order forward difference for\begin{REPORT}
+**System Configuration**: 3D periodic box, $L=1.0$, $128^3$ grid ($\Delta x \approx 0.0078$).  temporal derivatives is a known source of error. The availability of only ten time slices prevented the use of higher-order schemes." With only 10 time slices, it is impossible to accurately compute higher-order temporal derivatives or use more robust
+**Data**: 10 time slices of density ($\rho$) and velocity ($\mathbf{v} = [v_x, central difference schemes for all time points, which would require more data points.
+    *   **Type of conclusions affected:** This limitation directly impacts the accuracy of the observed temporal derivatives ($\frac{\Delta \rho}{\Delta t}$, $\frac v_y, v_z]$). $\Delta t = 1.0$ assumed.
+**Methodology**: 
+- Spatial derivatives: Spectral (FFT) for $\nabla, \nabla \cdot, \nabla \times, \nabla^2{\Delta \mathbf{v}}{\Delta t}$) and, consequently, the precision of the residuals ($R_M$, $R_V$). The quantitative agreement metrics (MAE, RMSE, MRE) are affected by this numerical approximation, leading$.
+- Temporal derivatives: 1st-order forward difference ($\partial_t \phi \approx [\phi(t+1)-\phi(t)]/\Delta t$).
+- Validation: Residual analysis ($R = T - S$) where to a "small, non-zero residual" for mass conservation that is partially attributed to this.
+
+2.  **Constraint:** **Missing variables (only density and velocity components are provided).**
+    *   **How it limits the $T$ is observed temporal change and $S$ is predicted spatial balance.
+
+**Key Findings**:
+1. **Mass Conservation**: The continuity equation $\partial_t \rho + \nabla \cdot (\rho \mathbf{v}) analysis:** The dataset only provides density and velocity. Crucially, pressure is not a direct variable. This forces the analysis to *assume* an equation of state (e.g., $P \propto \rho$) to infer the pressure gradient term = 0$ is satisfied. 
+   - Metrics: Avg MAE = 0.035, RMSE = 0.048. Residuals are an order of magnitude smaller than terms ($0.1–0.5$). in the momentum equation. Similarly, other potential physical variables like temperature, external forces, or specific parameters for complex viscous models are not available.
+    *   **Type of conclusions affected:**
+        *   **Equation of State:** The inference of the
+2. **Momentum Conservation**: The advection-only model $\partial_t \mathbf{v} + (\mathbf{v} \cdot \nabla) \mathbf{v} = 0$ failed.
+   - Metrics: Avg MA pressure gradient term's contribution relies on an assumed relationship between pressure and density. While a strong correlation was found, the *exact* functional form of the pressure term and the precise quantitative agreement could be inaccurate if the true equation of state isE = 1.717, RMSE = 2.102. Residuals $R_V$ more complex. The conclusion about the system being governed by compressible Euler equations is robust, but the specific form of the pressure term is an inference.
+        *   **Scope of Tested Models:** The absence of other variables restricts the ability to directly are comparable to term magnitudes ($2.0–4.0$).
+3. **Force Inference**:
+   - **Pressure**: Strong correlation ($r \approx 0.61–0.64$) between $R_V$ and $-\frac{1}{\rho}\nabla \rho$. This suggests an isothermal-like equation of state $P \propto \ test for or quantify the contribution of other physical phenomena (e.g., external forces, more complex viscous terms, or heat transfer). The conclusion that simple viscous terms are negligible is based on a lack of correlation with the residual, but more complex viscous models could not be directly tested without additional data.
+\end{COMMENTS}
+
+rho$.
+   - **Viscosity**: Weak correlation ($r \approx 0.14$) between $R_V$ and $\nabla^2 \mathbf{v}$. Viscous effects are negligible or non-Newtonian.
+
+**Identified Governing Equations**: 
+Compressible Euler Equations:
+- $\partial_t \rho + \nabla \cdot (\rho \mathbf{v}) = 0$
+- $\partial_t \mathbf{v} + (\mathbf{v} \cdot \nabla) \mathbf{v} = -\frac{1}{\rho}\nabla P(\rho)$
+
+**Constraints & Uncertainties**:
+- **Temporal Resolution**: 10 slices limit temporal derivatives to 1st-order accuracy, likely dominating the mass residual.
+- **Equation of State (EoS)**: While $P \propto \rho$ is a strong candidate, the polytropic index $\gamma$ in $P \propto \rho^\gamma$ is not yet determined.
+- **Numerical Noise**: Spectral methods minimize spatial error, but high-frequency noise in $\mathbf{v}$ may affect advection terms.
+
+**Next Steps**:
+- Perform sparse regression (e.g., SINDy) to determine the precise functional form of $P(\rho)$.
+- Test adiabatic hypothesis ($P \propto \rho^\gamma$) by optimizing $\gamma$ to minimize momentum residuals.
+- Investigate if the small $R_M$ contains structured information or is purely discretization error.
+\end{REPORT}
+
+\begin{FEEDBACK}
+The current analysis provides a strong and logical foundation for discovering the governing equations of the system. The validation of the continuity equation is convincing, and the identification of a major deficiency in the simplified Euler-like momentum equation is a critical first step. The subsequent analysis of the momentum residual to infer missing physics is the correct approach. However, the analysis currently stops short of its potential, and the final conclusions are over-stated based on the evidence presented. The following points outline critical weaknesses and provide actionable recommendations to significantly increase the robustness and scientific insight of the next iteration.
+
+### **1. Methodological Refinement: Temporal Discretization Mismatch**
+
+A subtle but significant methodological flaw exists in the comparison of temporal and spatial terms. The temporal derivative, approximated as $T(t) = (\phi(t+1) - \phi(t))/\Delta t$, is a first-order approximation centered at time $t+1/2$. However, the spatial term, $S(t)$, is computed using data strictly at time $t$. This temporal mismatch introduces a systematic error, as you are comparing a change over an interval with an instantaneous value at the beginning of that interval. This error likely contributes to the non-zero residuals observed even for the well-supported mass conservation law.
+
+**Actionable Suggestion:**
+- To improve accuracy and consistency, compare the temporal derivative to a time-centered spatial term. A simple and effective approach is to average the spatial term across the interval: $S_{centered}(t) = (S(t) + S(t+1))/2$.
+- Re-calculate all residuals using this centered approach: $R(t) = T(t) - S_{centered}(t)$. This is a second-order accurate scheme in time and will provide a much cleaner signal for both validation and residual analysis, strengthening all subsequent conclusions.
+
+### **2. From Correlation to Physical Parameter Estimation in the Momentum Equation**
+
+The analysis correctly identifies a strong correlation between the momentum residual ($R_V$) and a hypothesized pressure term ($F_P = -\frac{1}{\rho}\nabla\rho$). However, concluding the governing equation is the compressible Euler equation based on a Pearson correlation of ~0.6 is an overclaim. A correlation of 0.6 implies that the hypothesized pressure term explains only about $0.6^2 \approx 36\%$ of the variance in the residual. The analysis must move from qualitative correlation to quantitative parameter fitting.
+
+**Actionable Suggestions:**
+- **Perform a Linear Regression:** Instead of just computing a correlation, perform a linear regression of the residual onto the hypothesized force term for each component: $R_{V,i} = c_s^2 F_{P,i} + \text{offset}$, where $i \in \{x,y,z\}$.
+    - The regression coefficient, $c_s^2$, is not just a fitting parameter; it is a direct estimate of a physical quantity—the isothermal sound speed squared. Reporting a recovered physical constant with its uncertainty and the R-squared value of the fit is far more powerful than a correlation coefficient.
+- **Test a More General Equation of State:** The assumption $P \propto \rho$ (isothermal) is restrictive. A more general polytropic equation of state is $P \propto \rho^\gamma$. The corresponding acceleration term is $-\frac{1}{\rho}\nabla P = -c_s^2 \gamma \rho^{\gamma-2} \nabla\rho$.
+    - Design an analysis to find the optimal $\gamma$. This can be done by performing the linear regression for a range of plausible $\gamma$ values (e.g., from 1.0 to 2.0) and identifying the value that maximizes the R-squared. Discovering that, for instance, $\gamma=1.4$ provides a significantly better fit would be a major scientific finding about the system's thermodynamics (e.g., suggesting an adiabatic process).
+
+### **3. Re-evaluating the Role of Viscosity**
+
+The conclusion that viscosity is negligible is premature. A low Pearson correlation between the residual and the viscous term ($F_\nu = \nabla^2 \mathbf{v}$) only indicates a weak *linear* relationship when considered in isolation. It is highly likely that the pressure term is dominant, and its effect is masking any smaller, but potentially significant, contribution from viscosity.
+
+**Actionable Suggestion:**
+- **Use Multiple Linear Regression:** To properly disentangle the effects of pressure and viscosity, perform a multiple linear regression of the form: $R_{V,i} = \beta_1 F_{P,i} + \beta_2 F_{\nu,i} + \text{offset}$.
+    - The resulting coefficients, $\beta_1$ (related to $c_s^2$) and $\beta_2$ (the kinematic viscosity, $\nu$), will quantify the contribution of each term while controlling for the other.
+    - This approach provides a much more rigorous basis for concluding that viscosity is negligible (i.e., if $\beta_2$ is statistically insignificant or several orders of magnitude smaller than $\beta_1$). Conversely, it might reveal a non-zero viscosity that was previously hidden.
+
+### **4. Improving Robustness and Error Reporting**
+
+The current analysis relies heavily on results from a single "representative" time slice ($t=4$) for its key inferences. A robust conclusion requires demonstrating that these findings hold across the entire evolution of the system. Furthermore, the Mean Relative Error (MRE) metric, as correctly noted in the report, is misleading and should be replaced.
+
+**Actionable Suggestions:**
+- **Demonstrate Temporal Consistency:** Perform the proposed regression analyses (simple and multiple) for *each* of the 9 time intervals. Plot the resulting physical parameters ($c_s^2$, $\gamma$, $\nu$) and the R-squared values as a function of time. If these parameters are stable over time, it provides powerful evidence for a time-invariant governing equation.
+- **Adopt a More Meaningful Relative Error Metric:** Replace the MRE with a metric that compares the magnitude of the residual to the magnitude of the terms being balanced. A good choice is the ratio of the Root Mean Square (RMS) of the residual to the RMS of the observed temporal derivative: $E_{rel} = \text{RMSE}(R) / \text{RMSE}(T)$. This metric directly quantifies the fractional error of the model's prediction.
+
+### **5. Enhancing Visual Evidence**
+
+While the scatter plots are useful, a more direct visual comparison can often be more compelling.
+
+**Actionable Suggestion:**
+- **Side-by-Side Field Visualization:** Generate a 2D slice plot that directly compares the spatial structure of the observed momentum residual (e.g., $R_{V,x}$) with the best-fit model for the missing force (e.g., $\hat{\beta_1} F_{P,x} + \hat{\beta_2} F_{\nu,x}$). If the patterns match visually, it provides strong qualitative support for the quantitative findings of the regression.
+
+By implementing these suggestions, the next iteration of this research can move beyond a plausible initial investigation to a robust and quantitative discovery of the system's governing equations, complete with estimates of the underlying physical parameters. This will transform the current conclusions from well-founded hypotheses into rigorously tested scientific claims.
+\end{FEEDBACK}
+
+
+###### PROMPT BEGINS ########
+Human: You are given three inputs:
+1) a dataset description,
+2) the current idea of a project,
+3) a report outlinig the results obtained from previous ideas and methods on the same dataset. 
+
+Your task is to undertand in detail the report, the things tried, and which one worked and which ones didnt work so well. 
+With that information, formulate an idea/hypothesis to carry out with the same dataset that will help understand an aspect of the problem better and can led to better performance on the results. 
+The idea/hypothesis needs to be something new and different to what has been done already.
+Note that your idea/hypothesis will be passed to a set of agents that will make a research plan with it, and that plan will be sent to another agents for writing and executing code.
+Note that your idea/hypothesis need to adhere to the constraints of the dataset. I.e. new data is not available.
+
+Data description:
+We have collected some data from a physical system. The system resides on a periodic box of size L = 1 (in arbitrary units).
+
+The data is located in /Users/fvillaescusa/Library/CloudStorage/Dropbox/Denario/Brandeis/Fluids/data/system.npy
+
+The shape of the data is: (10, 4, 128, 128, 128)
+
+- The first index corresponds to different time slices
+- The Second index represents different variables of the simulation (velocity components (3) and density)
+- The remaining three indices label different spatial points (128^3)
+
+Your goal is to discover the underlying equation governing the spatial-temporal evolution of the system.
+
+Make lots of plots for your analysis.
+
+Current idea: 
+**Title**: Constraint-Based Spatio-Temporal Equation Discovery via Balance Law Validation
+
+**Description**: This research aims to uncover the fundamental spatio-temporal governing equation by rigorously validating candidate balance laws against the observed system dynamics. Leveraging the high 128^3 spatial resolution at each of the 10 time slices, we will precisely compute all relevant spatial derivative terms—gradients, divergences, curls, and advective accelerations—for density and velocity fields. For hypothesized governing equations (e.g., mass and momentum conservation), we will evaluate the spatial balance of these derived terms at each time step, identifying regions of consistency or deviation. Crucially, rather than relying on noisy direct temporal derivatives for *de novo* discovery, we will assess the temporal consistency of these spatial balances by comparing the predicted temporal evolution (derived solely from spatial terms) against the observed differences between consecutive time slices. This approach directly addresses limited temporal data by using robust spatial computations to constrain spatio-temporal dynamics. The objective is to robustly identify equations exhibiting both spatial consistency and predictive power over the system's observed temporal trajectory, thereby providing strong evidence for the true underlying spatio-temporal dynamics.
+
+Report with previous results:
+
+
+Iteration 0:
+**System Configuration**: 3D periodic box, $L=1.0$, $128^3$ grid ($\Delta x \approx 0.0078$). 
+**Data**: 10 time slices of density ($\rho$) and velocity ($\mathbf{v} = [v_x, v_y, v_z]$). $\Delta t = 1.0$ assumed.
+**Methodology**: 
+- Spatial derivatives: Spectral (FFT) for $\nabla, \nabla \cdot, \nabla \times, \nabla^2$.
+- Temporal derivatives: 1st-order forward difference ($\partial_t \phi \approx [\phi(t+1)-\phi(t)]/\Delta t$).
+- Validation: Residual analysis ($R = T - S$) where $T$ is observed temporal change and $S$ is predicted spatial balance.
+
+**Key Findings**:
+1. **Mass Conservation**: The continuity equation $\partial_t \rho + \nabla \cdot (\rho \mathbf{v}) = 0$ is satisfied. 
+   - Metrics: Avg MAE = 0.035, RMSE = 0.048. Residuals are an order of magnitude smaller than terms ($0.1–0.5$).
+2. **Momentum Conservation**: The advection-only model $\partial_t \mathbf{v} + (\mathbf{v} \cdot \nabla) \mathbf{v} = 0$ failed.
+   - Metrics: Avg MAE = 1.717, RMSE = 2.102. Residuals $R_V$ are comparable to term magnitudes ($2.0–4.0$).
+3. **Force Inference**:
+   - **Pressure**: Strong correlation ($r \approx 0.61–0.64$) between $R_V$ and $-\frac{1}{\rho}\nabla \rho$. This suggests an isothermal-like equation of state $P \propto \rho$.
+   - **Viscosity**: Weak correlation ($r \approx 0.14$) between $R_V$ and $\nabla^2 \mathbf{v}$. Viscous effects are negligible or non-Newtonian.
+
+**Identified Governing Equations**: 
+Compressible Euler Equations:
+- $\partial_t \rho + \nabla \cdot (\rho \mathbf{v}) = 0$
+- $\partial_t \mathbf{v} + (\mathbf{v} \cdot \nabla) \mathbf{v} = -\frac{1}{\rho}\nabla P(\rho)$
+
+**Constraints & Uncertainties**:
+- **Temporal Resolution**: 10 slices limit temporal derivatives to 1st-order accuracy, likely dominating the mass residual.
+- **Equation of State (EoS)**: While $P \propto \rho$ is a strong candidate, the polytropic index $\gamma$ in $P \propto \rho^\gamma$ is not yet determined.
+- **Numerical Noise**: Spectral methods minimize spatial error, but high-frequency noise in $\mathbf{v}$ may affect advection terms.
+
+**Next Steps**:
+- Perform sparse regression (e.g., SINDy) to determine the precise functional form of $P(\rho)$.
+- Test adiabatic hypothesis ($P \propto \rho^\gamma$) by optimizing $\gamma$ to minimize momentum residuals.
+- Investigate if the small $R_M$ contains structured information or is purely discretization error.
+        
+
+**Respond in exactly this format:**
+
+\\begin{HYPOTHESIS}
+<HYPOTHESIS>
+\\end{HYPOTHESIS}
+
+In <HYPOTHESIS>, put idea/hypothesis.
+
+
+###### PROMPT ENDS ########
+
+\begin{HYPOTHESIS}
+To precisely determine the underlying spatio-temporal dynamics, we hypothesize that the unknown Equation of State (EoS), $P(\rho)$, can be robustly discovered using a non-parametric, data-driven approach. Leveraging the high spatial resolution for accurate spatial derivatives and acknowledging the limitations of direct temporal derivatives, we will learn the functional form of $P(\rho)$ (e.g., using a neural network or flexible regression model) such that the *temporal evolution of velocity predicted by the momentum equation* (i.e., $\mathbf{v}(t+\Delta t) \approx \mathbf{v}(t) + \Delta t \cdot \left[ -(\mathbf{v} \cdot \nabla) \mathbf{v} - \frac{1}{\rho}\nabla P(\rho) \right]$) most accurately matches the *observed velocity field* at subsequent time steps. This method directly addresses the uncertainty in the EoS and the challenge of limited temporal data by optimizing for global temporal consistency, moving beyond parametric assumptions ($P \propto \rho^\gamma$) and direct residual correlations to uncover the true pressure-density relationship.
+\end{HYPOTHESIS}
+

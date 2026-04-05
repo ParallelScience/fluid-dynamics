@@ -1,0 +1,86 @@
+\documentclass[]{article}
+
+\usepackage{amsmath}
+\usepackage{multirow}
+\usepackage{natbib}
+\usepackage{graphicx} 
+
+
+\begin{document}
+
+This study employs a constraint-based validation framework to infer the underlying spatio-temporal governing equations from observed system dynamics. The methodology involves the precise computation of spatial and temporal derivatives from high-resolution data, followed by a systematic evaluation of candidate balance laws through residual analysis. When significant residuals are identified, quantitative correlation analysis is used to infer the nature of missing physical terms.
+
+\subsection{Dataset}
+The analysis utilized a dataset comprising ten discrete time slices of density ($\rho$) and velocity ($\mathbf{v}$) fields. Each field is defined on a high-resolution $128^3$ periodic spatial grid, representing a cubic domain of size $L=1$. The grid spacing is therefore $\Delta x = \Delta y = \Delta z = L/128$. Prior to analysis, the dataset was inspected for data integrity, confirming the absence of non-finite values. The density field is a scalar, while the velocity field is a three-component vector $\mathbf{v} = (v_x, v_y, v_z)$.
+
+\subsection{Spatio-temporal derivative computation}
+Accurate computation of spatial and temporal derivatives is central to the validation framework.
+
+\subsubsection*{spatial derivatives}
+Spatial derivatives, including gradients ($\nabla$), divergences ($\nabla \cdot$), and Laplacians ($\nabla^2$), were computed using spectral methods based on Fast Fourier Transforms (FFTs). This approach leverages the periodic boundary conditions of the domain to achieve high accuracy and minimize numerical noise. For a field $\phi(\mathbf{x})$, its spatial derivative $\frac{\partial \phi}{\partial x_i}$ was computed by transforming $\phi$ to Fourier space, multiplying by $ik_i$ (where $k_i$ is the wave number in the $i$-th direction), and then transforming back to real space. Similarly, the divergence of a vector field $\mathbf{A}$ was computed as $\nabla \cdot \mathbf{A} = \frac{\partial A_x}{\partial x} + \frac{\partial A_y}{\partial y} + \frac{\partial A_z}{\partial z}$, and the Laplacian of a scalar field $\phi$ as $\nabla^2 \phi = \frac{\partial^2 \phi}{\partial x^2} + \frac{\partial^2 \phi}{\partial y^2} + \frac{\partial^2 \phi}{\partial z^2}$. The advective acceleration term, $(\mathbf{v} \cdot \nabla) \mathbf{v}$, was computed component-wise as $v_x \frac{\partial \mathbf{v}}{\partial x} + v_y \frac{\partial \mathbf{v}}{\partial y} + v_z \frac{\partial \mathbf{v}}{\partial z}$.
+
+\subsubsection*{temporal derivatives}
+Observed temporal changes were approximated using a first-order forward finite difference scheme. Given the ten time slices, nine temporal intervals were available for analysis. For any field $\phi(t, \mathbf{x})$, the observed temporal derivative $\frac{\Delta \phi}{\Delta t}$ at time $t$ was calculated as:
+\begin{equation}
+\frac{\Delta \phi(t, \mathbf{x})}{\Delta t} = \frac{\phi(t+\Delta t, \mathbf{x}) - \phi(t, \mathbf{x})}{\Delta t}
+\end{equation}
+For the purpose of relative comparison of terms, the time step $\Delta t$ was assumed to be unity (in arbitrary units). This first-order approximation is a known limitation, particularly with a limited number of time slices.
+
+\subsection{Candidate balance law validation}
+Two fundamental balance laws were validated against the observed spatio-temporal dynamics.
+
+\subsubsection*{mass conservation (continuity equation)}
+The mass conservation law, or continuity equation, was hypothesized in the form:
+\begin{equation}
+\frac{\partial \rho}{\partial t} = - \nabla \cdot (\rho \mathbf{v})
+\end{equation}
+To validate this, the observed temporal change in density, $T_M = \frac{\Delta \rho}{\Delta t}$, was compared against the spatial term $S_M = - \nabla \cdot (\rho \mathbf{v})$. The residual $R_M$ was then computed as the difference between these two terms:
+\begin{equation}
+R_M = T_M - S_M
+\end{equation}
+A low magnitude of $R_M$ indicates strong agreement with the continuity equation.
+
+\subsubsection*{simplified momentum conservation (euler-like equation)}
+A simplified momentum conservation law, focusing solely on advective acceleration, was initially hypothesized as:
+\begin{equation}
+\frac{\partial \mathbf{v}}{\partial t} = - (\mathbf{v} \cdot \nabla) \mathbf{v}
+\end{equation}
+Here, the observed temporal change in velocity, $T_V = \frac{\Delta \mathbf{v}}{\Delta t}$, was compared against the spatial advective acceleration term $S_V = - (\mathbf{v} \cdot \nabla) \mathbf{v}$. The residual vector $R_V$ was calculated as:
+\begin{equation}
+R_V = T_V - S_V
+\end{equation}
+The magnitude of this residual, $|R_V|$, was used to assess the validity of this simplified model.
+
+\subsection{Quantitative inference of missing terms}
+When the residuals for a balance law were significant and exhibited structured spatial patterns, potential missing physical terms were hypothesized and quantitatively correlated with the residual field. For the momentum equation, two common fluid dynamic forces were considered:
+
+\subsubsection*{pressure gradient force}
+A pressure gradient force, typically expressed as $-\frac{1}{\rho}\nabla P$, was hypothesized. Assuming a simple equation of state where pressure is proportional to density ($P \propto \rho$), the pressure gradient term becomes proportional to $-\frac{1}{\rho}\nabla\rho$. This hypothesized force term, $F_P = -\frac{1}{\rho}\nabla\rho$, was computed for each time slice.
+
+\subsubsection*{viscous force}
+A simple viscous force, often modeled by the Laplacian of the velocity, $\nu \nabla^2 \mathbf{v}$, was also hypothesized. The term $F_\nu = \nabla^2 \mathbf{v}$ was computed for each time slice.
+
+The Pearson correlation coefficient was then calculated between the components of the momentum residual vector $R_V$ and the corresponding components of the hypothesized force terms ($F_P$ and $F_\nu$) to quantify their linear relationship.
+
+\subsection{Evaluation metrics}
+The agreement between the observed temporal evolution and the predicted evolution from spatial terms was quantified using several error metrics:
+\begin{itemize}
+    \item \textbf{Mean Absolute Error (MAE)}: The average of the absolute differences between the observed and predicted terms across all spatial points and time intervals.
+    \begin{equation}
+    \text{MAE} = \frac{1}{N} \sum_{i=1}^{N} |R_i|
+    \end{equation}
+    where $N$ is the total number of data points (spatial points $\times$ time intervals) and $R_i$ is the residual at point $i$.
+    \item \textbf{Root Mean Square Error (RMSE)}: The square root of the average of the squared differences, providing a measure that penalizes larger errors more heavily.
+    \begin{equation}
+    \text{RMSE} = \sqrt{\frac{1}{N} \sum_{i=1}^{N} R_i^2}
+    \end{equation}
+    \item \textbf{Mean Relative Error (MRE)}: The average of the absolute relative differences, calculated as $|R_i| / (|T_i| + \epsilon)$, where $T_i$ is the observed temporal derivative and $\epsilon$ is a small constant ($10^{-8}$) to prevent division by zero.
+    \begin{equation}
+    \text{MRE} = \frac{1}{N} \sum_{i=1}^{N} \frac{|R_i|}{|T_i| + \epsilon}
+    \end{equation}
+    \item \textbf{Pearson Correlation Coefficient}: Used to quantify the linear relationship between the components of the momentum residual and the hypothesized missing force terms.
+\end{itemize}
+These metrics were computed across the entire spatial domain for each time interval, and their averages over time were used for overall assessment.
+
+\end{document}
+                
